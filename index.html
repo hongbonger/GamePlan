@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#0A0E0C"/>
+  <title>Gameplan</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230A0E0C'/><text x='50' y='73' font-size='70' font-family='Arial' font-weight='bold' fill='%23C8FF3D' text-anchor='middle'>G</text></svg>"/>
+  <script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.6/babel.min.js"></script>
+  <style>body{margin:0;background:#0A0E0C;} ::-webkit-scrollbar{height:4px;} ::-webkit-scrollbar-track{background:#0E1311;} ::-webkit-scrollbar-thumb{background:#283129;border-radius:2px;}</style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const API_SPORTS_KEY = "984c2b7a253ce66fa089f12b758240ba";
+
+    const PROVIDERS = {
+      // Canadian
+      shaw:      { label:"Shaw",      short:"Shaw",      accent:"#2BA6E0", bg:"#0a2e14" },
+      telus:     { label:"TELUS",     short:"TELUS",     accent:"#57B832", bg:"#1a3000" },
+      rogers:    { label:"Rogers",    short:"Rogers",    accent:"#ff6b6b", bg:"#3a0000" },
+      bell_fibe: { label:"Bell Fibe", short:"Bell Fibe", accent:"#60a5fa", bg:"#0a1f3a" },
+      bell_sat:  { label:"Bell Sat",  short:"Bell Sat",  accent:"#7E97FF", bg:"#0f172a" },
+      // American
+      directv:   { label:"DirecTV",   short:"DirecTV",   accent:"#00bfff", bg:"#001a2e" },
+      dish:      { label:"DISH",      short:"DISH",      accent:"#ff4500", bg:"#2a0800" },
+      xfinity:   { label:"Xfinity",   short:"Xfinity",   accent:"#bb44ff", bg:"#1a0033" },
+      spectrum:  { label:"Spectrum",  short:"Spectrum",  accent:"#00ccaa", bg:"#002a22" },
+    };
+
+    const CHANNELS = {
+      // US — DirecTV (national, consistent everywhere)
+      directv: {
+        nat: {
+          ESPN:"206", ESPN2:"209", "ABC/ESPN":"206", ABC:"239", NBC:"507",
+          "CBS Sports":"221", TNT:"245", "FS1":"219", "Fox Sports":"219",
+          "FS2":"618", "NFL Network":"212", "NBC/NBCSN":"507",
+          "Tennis Channel":"218", "Apple TV+":"—", "Regional RSN":"—",
+        },
+      },
+      // US — DISH (national, consistent everywhere)
+      dish: {
+        nat: {
+          ESPN:"140", ESPN2:"143", "ABC/ESPN":"140", ABC:"232", NBC:"221",
+          "CBS Sports":"158", TNT:"242", "FS1":"150", "Fox Sports":"150",
+          "FS2":"618", "NFL Network":"154", "NBC/NBCSN":"221",
+          "Tennis Channel":"400", "Apple TV+":"—", "Regional RSN":"—",
+        },
+      },
+      // US — Xfinity (varies by city/region)
+      xfinity: {
+        nyc:         {ESPN:"29",ESPN2:"30","ABC/ESPN":"29",NBC:"4", "CBS Sports":"93",TNT:"54","FS1":"78","Fox Sports":"78","NFL Network":"106",NBCSN:"1211"},
+        la:          {ESPN:"39",ESPN2:"40","ABC/ESPN":"39",NBC:"4", "CBS Sports":"93",TNT:"41","FS1":"78","Fox Sports":"78","NFL Network":"106",NBCSN:"1211"},
+        chicago:     {ESPN:"32",ESPN2:"33","ABC/ESPN":"32",NBC:"5", "CBS Sports":"93",TNT:"34","FS1":"78","Fox Sports":"78","NFL Network":"106",NBCSN:"1211"},
+        houston:     {ESPN:"50",ESPN2:"51","ABC/ESPN":"50",NBC:"2", "CBS Sports":"93",TNT:"52","FS1":"78","Fox Sports":"78","NFL Network":"106",NBCSN:"1211"},
+        phoenix:     {ESPN:"71",ESPN2:"72","ABC/ESPN":"71",NBC:"12","CBS Sports":"93",TNT:"73","FS1":"78","Fox Sports":"78","NFL Network":"106",NBCSN:"1211"},
+        philly:      {ESPN:"43",ESPN2:"44","ABC/ESPN":"43",NBC:"10","CBS Sports":"93",TNT:"45","FS1":"78","Fox Sports":"78","NFL Network":"106",NBCSN:"1211"},
+        boston:      {ESPN:"32",ESPN2:"33","ABC/ESPN":"32",NBC:"7", "CBS Sports":"93",TNT:"34","FS1":"78","Fox Sports":"78","NFL Network":"106",NBCSN:"1211"},
+        dc:          {ESPN:"40",ESPN2:"41","ABC/ESPN":"40",NBC:"4", "CBS Sports":"93",TNT:"42","FS1":"78","Fox Sports":"78","NFL Network":"106",NBCSN:"1211"},
+        miami:       {ESPN:"34",ESPN2:"35","ABC/ESPN":"34",NBC:"6", "CBS Sports":"93",TNT:"36","FS1":"78","Fox Sports":"78","NFL Network":"106",NBCSN:"1211"},
+        seattle:     {ESPN:"31",ESPN2:"32","ABC/ESPN":"31",NBC:"5", "CBS Sports":"93",TNT:"33","FS1":"78","Fox Sports":"78","NFL Network":"106",NBCSN:"1211"},
+        dallas:      {ESPN:"33",ESPN2:"34","ABC/ESPN":"33",NBC:"5", "CBS Sports":"93",TNT:"39","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        denver:      {ESPN:"31",ESPN2:"32","ABC/ESPN":"31",NBC:"9", "CBS Sports":"93",TNT:"36","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        atlanta:     {ESPN:"34",ESPN2:"35","ABC/ESPN":"34",NBC:"11","CBS Sports":"93",TNT:"40","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        minneapolis: {ESPN:"35",ESPN2:"36","ABC/ESPN":"35",NBC:"11","CBS Sports":"93",TNT:"37","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        detroit:     {ESPN:"36",ESPN2:"37","ABC/ESPN":"36",NBC:"4", "CBS Sports":"93",TNT:"38","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        pittsburgh:  {ESPN:"37",ESPN2:"38","ABC/ESPN":"37",NBC:"4", "CBS Sports":"93",TNT:"39","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        portland:    {ESPN:"31",ESPN2:"32","ABC/ESPN":"31",NBC:"8", "CBS Sports":"93",TNT:"33","FS1":"78","Fox Sports":"78","NFL Network":"106",NBCSN:"1211"},
+        sacramento:  {ESPN:"38",ESPN2:"39","ABC/ESPN":"38",NBC:"3", "CBS Sports":"93",TNT:"40","FS1":"78","Fox Sports":"78","NFL Network":"106",NBCSN:"1211"},
+        cleveland:   {ESPN:"36",ESPN2:"37","ABC/ESPN":"36",NBC:"3", "CBS Sports":"93",TNT:"38","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        tampa:       {ESPN:"34",ESPN2:"35","ABC/ESPN":"34",NBC:"8", "CBS Sports":"93",TNT:"36","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        kansas_city: {ESPN:"33",ESPN2:"34","ABC/ESPN":"33",NBC:"5", "CBS Sports":"93",TNT:"39","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        milwaukee:   {ESPN:"35",ESPN2:"36","ABC/ESPN":"35",NBC:"6", "CBS Sports":"93",TNT:"37","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        st_louis:    {ESPN:"33",ESPN2:"34","ABC/ESPN":"33",NBC:"5", "CBS Sports":"93",TNT:"35","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        san_diego:   {ESPN:"39",ESPN2:"40","ABC/ESPN":"39",NBC:"7", "CBS Sports":"93",TNT:"41","FS1":"78","Fox Sports":"78","NFL Network":"106",NBCSN:"1211"},
+        cincinnati:  {ESPN:"36",ESPN2:"37","ABC/ESPN":"36",NBC:"5", "CBS Sports":"93",TNT:"38","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        buffalo:     {ESPN:"29",ESPN2:"30","ABC/ESPN":"29",NBC:"4", "CBS Sports":"93",TNT:"34","FS1":"78","Fox Sports":"78","NFL Network":"106",NBCSN:"1211"},
+        charlotte:   {ESPN:"35",ESPN2:"36","ABC/ESPN":"35",NBC:"6", "CBS Sports":"93",TNT:"37","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        raleigh:     {ESPN:"35",ESPN2:"36","ABC/ESPN":"35",NBC:"6", "CBS Sports":"93",TNT:"37","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        indianapolis:{ESPN:"36",ESPN2:"37","ABC/ESPN":"36",NBC:"13","CBS Sports":"93",TNT:"38","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        nashville:   {ESPN:"33",ESPN2:"34","ABC/ESPN":"33",NBC:"4", "CBS Sports":"93",TNT:"35","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        columbus:    {ESPN:"36",ESPN2:"37","ABC/ESPN":"36",NBC:"4", "CBS Sports":"93",TNT:"38","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        new_orleans: {ESPN:"33",ESPN2:"34","ABC/ESPN":"33",NBC:"4", "CBS Sports":"93",TNT:"35","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        memphis:     {ESPN:"33",ESPN2:"34","ABC/ESPN":"33",NBC:"3", "CBS Sports":"93",TNT:"35","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        las_vegas:   {ESPN:"71",ESPN2:"72","ABC/ESPN":"71",NBC:"3", "CBS Sports":"93",TNT:"73","FS1":"78","Fox Sports":"78","NFL Network":"106",NBCSN:"1211"},
+        san_antonio: {ESPN:"33",ESPN2:"34","ABC/ESPN":"33",NBC:"5", "CBS Sports":"93",TNT:"39","FS1":"51","Fox Sports":"51","NFL Network":"106",NBCSN:"1211"},
+        salt_lake:   {ESPN:"71",ESPN2:"72","ABC/ESPN":"71",NBC:"5", "CBS Sports":"93",TNT:"73","FS1":"78","Fox Sports":"78","NFL Network":"106",NBCSN:"1211"},
+      },
+      // US — Spectrum (mostly consistent nationally)
+      spectrum: {
+        nat: {
+          ESPN:"28",ESPN2:"29","ABC/ESPN":"28",NBC:"8","CBS Sports":"315",
+          TNT:"33","FS1":"65","Fox Sports":"65","NFL Network":"91",NBCSN:"26","Tennis Channel":"287",
+        },
+      },
+      shaw: {
+        ab: { TSN1:"181",TSN2:"182",TSN3:"183",TSN4:"184",TSN5:"185","Sportsnet West":"27","Sportsnet ONE":"159","Sportsnet 360":"29",CBC:"6",CBS:"12" },
+        bc: { TSN1:"181",TSN2:"182",TSN3:"183",TSN4:"184",TSN5:"185","Sportsnet Pacific":"22","Sportsnet ONE":"159","Sportsnet 360":"29",CBC:"3",CBS:"12" },
+        on: { TSN1:"181",TSN2:"182",TSN3:"183",TSN4:"184",TSN5:"185","Sportsnet Ontario":"27","Sportsnet ONE":"159","Sportsnet 360":"29",CBC:"6",CBS:"12" },
+        qc: { TSN1:"181",TSN2:"182",TSN3:"183",TSN4:"184",TSN5:"185","Sportsnet East":"27","Sportsnet ONE":"159",CBC:"2",RDS:"151" },
+      },
+      telus: {
+        ab: { TSN1:"900",TSN2:"901",TSN3:"902",TSN4:"903",TSN5:"904","Sportsnet West":"911","Sportsnet ONE":"912","Sportsnet 360":"916",CBC:"100" },
+        bc: { TSN1:"900",TSN2:"901",TSN3:"902",TSN4:"903",TSN5:"904","Sportsnet Pacific":"911","Sportsnet ONE":"912","Sportsnet 360":"916",CBC:"100" },
+        qc: { TSN1:"900",TSN2:"901",TSN3:"902",TSN4:"903",TSN5:"904","Sportsnet East":"911","Sportsnet ONE":"912",CBC:"100",RDS:"930" },
+      },
+      rogers: {
+        on: { TSN1:"30",TSN2:"98",TSN3:"31",TSN4:"32",TSN5:"33","Sportsnet Ontario":"27","Sportsnet ONE":"99","Sportsnet 360":"52",CBS:"34",CBC:"136" },
+        bc: { TSN1:"210",TSN2:"211",TSN3:"212",TSN4:"213",TSN5:"214","Sportsnet Pacific":"27","Sportsnet ONE":"99","Sportsnet 360":"52",CBS:"34",CBC:"102" },
+      },
+      bell_fibe: {
+        nat: { TSN1:"220",TSN2:"222",TSN3:"223",TSN4:"224",TSN5:"235","Sportsnet West":"405","Sportsnet Pacific":"405","Sportsnet Ontario":"405","Sportsnet East":"405","Sportsnet ONE":"415","Sportsnet 360":"416",CBS:"355",CBC:"2",RDS:"417" },
+      },
+      bell_sat: {
+        nat: { TSN1:"311",TSN2:"312",TSN3:"313",TSN4:"314",TSN5:"315","Sportsnet West":"303","Sportsnet Pacific":"304","Sportsnet Ontario":"302","Sportsnet East":"301","Sportsnet ONE":"305","Sportsnet 360":"306",CBS:"318",CBC:"192" },
+      },
+    };
+
+    const CH_NAMES = {
+      // US channel names
+      us: {
+        ESPN:"ESPN", ESPN2:"ESPN2", ABC:"ABC", NBC:"NBC", "CBS Sports":"CBS Sports",
+        TNT:"TNT", "FS1":"FS1", "FS2":"FS2", "NFL Network":"NFL Net",
+        "ABC/ESPN":"ESPN/ABC", "NBC/NBCSN":"NBC Sports", "Fox Sports":"FS1/Fox", "Tennis Channel":"Tennis Ch", "Apple TV+":"Apple TV+", "Regional RSN":"Local RSN",
+      },
+      ab:  { TSN1:"TSN1",TSN2:"TSN2",TSN3:"TSN3",TSN4:"TSN4",TSN5:"TSN5","Sportsnet West":"SN West","Sportsnet ONE":"SN ONE","Sportsnet 360":"SN 360",CBC:"CBC",CBS:"CBS Sports" },
+      bc:  { TSN1:"TSN1",TSN2:"TSN2",TSN3:"TSN3",TSN4:"TSN4",TSN5:"TSN5","Sportsnet Pacific":"SN Pacific","Sportsnet ONE":"SN ONE","Sportsnet 360":"SN 360",CBC:"CBC",CBS:"CBS Sports" },
+      on:  { TSN1:"TSN1",TSN2:"TSN2",TSN3:"TSN3",TSN4:"TSN4",TSN5:"TSN5","Sportsnet Ontario":"SN Ontario","Sportsnet ONE":"SN ONE","Sportsnet 360":"SN 360",CBC:"CBC",CBS:"CBS Sports" },
+      qc:  { TSN1:"TSN1",TSN2:"TSN2",TSN3:"TSN3",TSN4:"TSN4",TSN5:"TSN5","Sportsnet East":"SN East","Sportsnet ONE":"SN ONE",CBC:"CBC",RDS:"RDS" },
+      nat: { TSN1:"TSN1",TSN2:"TSN2",TSN3:"TSN3","Sportsnet West":"SN","Sportsnet Pacific":"SN","Sportsnet Ontario":"SN","Sportsnet East":"SN","Sportsnet ONE":"SN ONE","Sportsnet 360":"SN 360",CBS:"CBS Sports",CBC:"CBC",RDS:"RDS" },
+    };
+
+    const CITIES = {
+      // 🇺🇸 US CITIES — 35 cities
+      new_york:     {label:"New York, NY",        region:"nyc",         country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      los_angeles:  {label:"Los Angeles, CA",     region:"la",          country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      chicago:      {label:"Chicago, IL",         region:"chicago",     country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      houston:      {label:"Houston, TX",         region:"houston",     country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      phoenix:      {label:"Phoenix, AZ",         region:"phoenix",     country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      philadelphia: {label:"Philadelphia, PA",    region:"philly",      country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      boston:       {label:"Boston, MA",          region:"boston",      country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      washington:   {label:"Washington, DC",      region:"dc",          country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      miami:        {label:"Miami, FL",           region:"miami",       country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      seattle:      {label:"Seattle, WA",         region:"seattle",     country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      dallas:       {label:"Dallas, TX",          region:"dallas",      country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      denver:       {label:"Denver, CO",          region:"denver",      country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      atlanta:      {label:"Atlanta, GA",         region:"atlanta",     country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      minneapolis:  {label:"Minneapolis, MN",     region:"minneapolis", country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      detroit:      {label:"Detroit, MI",         region:"detroit",     country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      pittsburgh:   {label:"Pittsburgh, PA",      region:"pittsburgh",  country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      portland:     {label:"Portland, OR",        region:"portland",    country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      las_vegas:    {label:"Las Vegas, NV",       region:"las_vegas",   country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      san_diego:    {label:"San Diego, CA",       region:"san_diego",   country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      sacramento:   {label:"Sacramento, CA",      region:"sacramento",  country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      san_francisco:{label:"San Francisco, CA",   region:"sacramento",  country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      cleveland:    {label:"Cleveland, OH",       region:"cleveland",   country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      charlotte:    {label:"Charlotte, NC",       region:"charlotte",   country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      tampa:        {label:"Tampa, FL",           region:"tampa",       country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      orlando:      {label:"Orlando, FL",         region:"tampa",       country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      nashville:    {label:"Nashville, TN",       region:"nashville",   country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      kansas_city:  {label:"Kansas City, MO",     region:"kansas_city", country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      indianapolis: {label:"Indianapolis, IN",    region:"indianapolis",country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      columbus:     {label:"Columbus, OH",        region:"columbus",    country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      milwaukee:    {label:"Milwaukee, WI",       region:"milwaukee",   country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      st_louis:     {label:"St. Louis, MO",       region:"st_louis",    country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      new_orleans:  {label:"New Orleans, LA",     region:"new_orleans", country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      salt_lake:    {label:"Salt Lake City, UT",  region:"salt_lake",   country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      san_antonio:  {label:"San Antonio, TX",     region:"san_antonio", country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      raleigh:      {label:"Raleigh, NC",         region:"raleigh",     country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      buffalo:      {label:"Buffalo, NY",         region:"buffalo",     country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      cincinnati:   {label:"Cincinnati, OH",      region:"cincinnati",  country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      memphis:      {label:"Memphis, TN",         region:"memphis",     country:"us", providers:["directv","dish","xfinity","spectrum"]},
+      // 🇨🇦 CANADIAN CITIES — 13 cities
+      calgary:      {label:"Calgary, AB",         region:"ab", country:"ca", providers:["shaw","telus","bell_sat"]},
+      edmonton:     {label:"Edmonton, AB",        region:"ab", country:"ca", providers:["shaw","telus","bell_sat"]},
+      lethbridge:   {label:"Lethbridge, AB",      region:"ab", country:"ca", providers:["shaw","telus","bell_sat"]},
+      vancouver:    {label:"Vancouver, BC",       region:"bc", country:"ca", providers:["shaw","telus","rogers","bell_sat"]},
+      victoria:     {label:"Victoria, BC",        region:"bc", country:"ca", providers:["shaw","telus","bell_sat"]},
+      kelowna:      {label:"Kelowna, BC",         region:"bc", country:"ca", providers:["shaw","telus","bell_sat"]},
+      toronto:      {label:"Toronto, ON",         region:"on", country:"ca", providers:["rogers","bell_fibe","bell_sat"]},
+      ottawa:       {label:"Ottawa, ON",          region:"on", country:"ca", providers:["rogers","bell_fibe","bell_sat"]},
+      hamilton:     {label:"Hamilton, ON",        region:"on", country:"ca", providers:["rogers","bell_fibe","bell_sat"]},
+      montreal:     {label:"Montréal, QC",        region:"qc", country:"ca", providers:["bell_fibe","bell_sat","telus"]},
+      winnipeg:     {label:"Winnipeg, MB",        region:"ab", country:"ca", providers:["shaw","bell_fibe","bell_sat"]},
+      saskatoon:    {label:"Saskatoon, SK",       region:"ab", country:"ca", providers:["shaw","bell_sat"]},
+      halifax:      {label:"Halifax, NS",         region:"on", country:"ca", providers:["bell_fibe","bell_sat"]},
+    };
+
+    const STREAMING = {
+      fubo:          { name:"fuboTV",        note:"not on cable" },
+      appletv:       { name:"Apple TV+",     note:"not on cable" },
+      tsnplus:       { name:"TSN+",          note:"streaming app" },
+      paramountplus: { name:"Paramount+",    note:"streaming app" },
+      espnplus:      { name:"ESPN+",         note:"streaming app" },
+    };
+
+    const SPORT_EMOJI = { nhl:"🏒",nba:"🏀",mlb:"⚾",nfl:"🏈",epl:"⚽",ucl:"🏆",wc:"🌍",ufc:"🥊",pga:"⛳",f1:"🏎️",atp:"🎾",wta:"🎾" };
+    const SPORT_LABEL = { nhl:"NHL",nba:"NBA",mlb:"MLB",nfl:"NFL",epl:"Premier League",ucl:"Champions League",wc:"FIFA World Cup 2026",ufc:"UFC",pga:"PGA Tour",f1:"Formula 1",atp:"ATP Tennis",wta:"WTA Tennis" };
+
+    const SPORT_FILTERS = [
+      { id:"all", label:"All", emoji:"🏆" },
+      { id:"nhl", label:"NHL", emoji:"🏒" },
+      { id:"nba", label:"NBA", emoji:"🏀" },
+      { id:"mlb", label:"MLB", emoji:"⚾" },
+      { id:"nfl", label:"NFL", emoji:"🏈" },
+      { id:"ucl", label:"UCL", emoji:"🏆" },
+      { id:"ufc", label:"UFC", emoji:"🥊" },
+      { id:"pga", label:"Golf", emoji:"⛳" },
+      { id:"f1",  label:"F1",  emoji:"🏎️" },
+      { id:"atp", label:"Tennis", emoji:"🎾" },
+      { id:"epl", label:"EPL", emoji:"⚽" },
+      { id:"wc",  label:"World Cup", emoji:"🌍" },
+    ];
+
+    const NOT_ON_CABLE = new Set([
+      "Boston Red Sox","Detroit Tigers","Tampa Bay Rays","Miami Marlins","Baltimore Orioles",
+      "New York Yankees","Minnesota Twins","Washington Nationals","Philadelphia Phillies",
+      "Athletics","Texas Rangers","Chicago Cubs","Cincinnati Reds","Cleveland Guardians",
+      "Kansas City Royals","St. Louis Cardinals","Milwaukee Brewers","Houston Astros",
+      "Los Angeles Dodgers","Chicago White Sox","Los Angeles Angels","Seattle Mariners",
+      "Atlanta Braves","San Francisco Giants","San Diego Padres","Colorado Rockies",
+      "New York Mets","Arizona Diamondbacks","Pittsburgh Pirates",
+    ]);
+
+    const BCAST_MAP = {
+      "Montreal Canadiens":"TSN2","Tampa Bay Lightning":"TSN2","Ottawa Senators":"TSN2","Pittsburgh Penguins":"TSN2",
+      "Buffalo Sabres":"TSN1","Boston Bruins":"TSN1","Toronto Maple Leafs":"TSN1","Winnipeg Jets":"TSN1",
+      "Colorado Avalanche":"Sportsnet West","Minnesota Wild":"Sportsnet West",
+      "Vegas Golden Knights":"Sportsnet West","Anaheim Ducks":"Sportsnet West",
+      "Edmonton Oilers":"Sportsnet West","Calgary Flames":"Sportsnet West",
+      "Carolina Hurricanes":"Sportsnet East","Philadelphia Flyers":"Sportsnet East",
+      "Vancouver Canucks":"Sportsnet Pacific",
+      "Detroit Pistons":"Sportsnet ONE","Cleveland Cavaliers":"Sportsnet ONE",
+      "New York Knicks":"TSN1","Philadelphia 76ers":"Sportsnet ONE",
+      "Oklahoma City Thunder":"TSN1","Los Angeles Lakers":"Sportsnet ONE",
+      "San Antonio Spurs":"TSN1","Minnesota Timberwolves":"Sportsnet ONE",
+      "Toronto Raptors":"Sportsnet ONE","Boston Celtics":"Sportsnet ONE",
+      "Cleveland Cavaliers":"TSN1",
+      "Toronto Blue Jays":"Sportsnet-Jays",
+      // NFL — TSN
+      "Buffalo Bills":"TSN1","New England Patriots":"TSN1","New York Jets":"TSN1","Miami Dolphins":"TSN1",
+      "Kansas City Chiefs":"TSN1","San Francisco 49ers":"TSN1","Dallas Cowboys":"TSN1","Green Bay Packers":"TSN1",
+      "Chicago Bears":"TSN1","Minnesota Vikings":"TSN1","Seattle Seahawks":"TSN1","Los Angeles Rams":"TSN1",
+      "Philadelphia Eagles":"TSN1","Pittsburgh Steelers":"TSN1","Baltimore Ravens":"TSN1","Cincinnati Bengals":"TSN1",
+      // Monday Night Football → TSN2
+      "Tampa Bay Buccaneers":"TSN2","Los Angeles Chargers":"TSN2","Las Vegas Raiders":"TSN2",
+      "Atlanta Falcons":"TSN2","New Orleans Saints":"TSN2","Carolina Panthers":"TSN2",
+      "Washington Commanders":"TSN2","New York Giants":"TSN2","Arizona Cardinals":"TSN2",
+      "Detroit Lions":"TSN2","Cleveland Browns":"TSN2","Indianapolis Colts":"TSN2",
+      "Tennessee Titans":"TSN2","Jacksonville Jaguars":"TSN2","Denver Broncos":"TSN2","Houston Texans":"TSN2",
+      "Arsenal FC":"CBS","Atletico Madrid":"CBS","Bayern Munich":"CBS","Paris Saint-Germain":"CBS",
+      "Real Madrid":"CBS","Chelsea FC":"CBS","Liverpool FC":"CBS","Manchester City":"CBS",
+    };
+
+
+        // Canadian broadcast rights 2025-26:
+    // NBA: Regular season → Sportsnet ONE
+    //      Conference Finals + Finals → ESPN Canada = TSN (Bell Media carries ESPN)
+    // NHL: Regular season + playoffs → TSN or Sportsnet by team
+    // MLB: Blue Jays → Sportsnet ONE/360; others → Apple TV+ or not on cable
+    // UCL: CBS Sports
+    // NFL: TSN/CTV
+
+    // Teams that air on TSN during NBA playoffs (ESPN Canada rights)
+    const NBA_TSN_TEAMS = new Set([
+      // Conference Finals / Finals participants — ESPN in Canada = TSN
+      "New York Knicks","Cleveland Cavaliers","Oklahoma City Thunder","San Antonio Spurs",
+      "Indiana Pacers","Boston Celtics","Miami Heat","Milwaukee Bucks",
+      "Golden State Warriors","Denver Nuggets","Phoenix Suns","Memphis Grizzlies",
+      "Los Angeles Clippers","Sacramento Kings","New Orleans Pelicans",
+    ]);
+
+
+    // ── US REGIONAL SPORTS NETWORKS ─────────────────────────────────────────
+    // Verified from DirecTV 2026 lineup (effective 1/8/2026), remindmagazine.com, cabletv.com
+    const US_RSN = {
+      // ── MLB ──────────────────────────────────────────────────────────────
+      "Arizona Diamondbacks":   {name:"DBACKS.TV",             directv:"686",  dish:"—",   xfinity:"1261", spectrum:"304"  },
+      "Athletics":              {name:"NBC Sports California",  directv:"438",  dish:"—",   xfinity:"721",  spectrum:"—"    },
+      "Atlanta Braves":         {name:"BravesVision",           directv:"645",  dish:"—",   xfinity:"—",    spectrum:"329"  },
+      "Baltimore Orioles":      {name:"MASN",                   directv:"640",  dish:"432", xfinity:"—",    spectrum:"16"   },
+      "Boston Red Sox":         {name:"NESN",                   directv:"628",  dish:"434", xfinity:"51",   spectrum:"—"    },
+      "Chicago Cubs":           {name:"Marquee Sports Network", directv:"664",  dish:"—",   xfinity:"1254", spectrum:"41"   },
+      "Chicago White Sox":      {name:"CHSN",                   directv:"665",  dish:"—",   xfinity:"200",  spectrum:"—"    },
+      "Cincinnati Reds":        {name:"Reds.TV",                directv:"—",    dish:"—",   xfinity:"1262", spectrum:"—"    },
+      "Cleveland Guardians":    {name:"CLEGuardians.TV",        directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Colorado Rockies":       {name:"Rockies.TV",             directv:"683",  dish:"—",   xfinity:"1262", spectrum:"130"  },
+      "Detroit Tigers":         {name:"Detroit SportsNet",      directv:"663",  dish:"—",   xfinity:"1253", spectrum:"213"  },
+      "Houston Astros":         {name:"Space City Home Network",directv:"674",  dish:"—",   xfinity:"39",   spectrum:"—"    },
+      "Kansas City Royals":     {name:"Royals.TV",              directv:"671",  dish:"—",   xfinity:"1262", spectrum:"—"    },
+      "Los Angeles Angels":     {name:"FanDuel Sports West",    directv:"692",  dish:"—",   xfinity:"—",    spectrum:"320"  },
+      "Los Angeles Dodgers":    {name:"Spectrum SportsNet LA",  directv:"691",  dish:"—",   xfinity:"—",    spectrum:"215"  },
+      "Miami Marlins":          {name:"Marlins.TV",             directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Milwaukee Brewers":      {name:"Brewers.TV",             directv:"670",  dish:"—",   xfinity:"—",    spectrum:"308"  },
+      "Minnesota Twins":        {name:"Twins.TV",               directv:"668",  dish:"—",   xfinity:"1261", spectrum:"—"    },
+      "New York Mets":          {name:"SNY",                    directv:"639",  dish:"—",   xfinity:"38",   spectrum:"34"   },
+      "New York Yankees":       {name:"YES Network",            directv:"631",  dish:"—",   xfinity:"134",  spectrum:"25"   },
+      "Philadelphia Phillies":  {name:"NBC Sports Philly",      directv:"642",  dish:"445", xfinity:"846",  spectrum:"—"    },
+      "Pittsburgh Pirates":     {name:"SportsNet Pittsburgh",   directv:"659",  dish:"—",   xfinity:"1258", spectrum:"324"  },
+      "San Diego Padres":       {name:"Padres.TV",              directv:"694",  dish:"—",   xfinity:"—",    spectrum:"305"  },
+      "San Francisco Giants":   {name:"NBC Sports Bay Area",    directv:"696",  dish:"419", xfinity:"40",   spectrum:"—"    },
+      "Seattle Mariners":       {name:"Mariners.TV",            directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "St. Louis Cardinals":    {name:"Cardinals.TV",           directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Tampa Bay Rays":         {name:"Rays.TV",                directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Texas Rangers":          {name:"Rangers Sports Network", directv:"677",  dish:"—",   xfinity:"—",    spectrum:"448"  },
+      "Toronto Blue Jays":      {name:"Apple TV+",              directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Washington Nationals":   {name:"MASN",                   directv:"640",  dish:"432", xfinity:"—",    spectrum:"16"   },
+      // ── NBA ──────────────────────────────────────────────────────────────
+      "Atlanta Hawks":          {name:"Hawks.TV",               directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Boston Celtics":         {name:"NBC Sports Boston",       directv:"630",  dish:"—",   xfinity:"51",   spectrum:"—"    },
+      "Brooklyn Nets":          {name:"YES Network",             directv:"631",  dish:"—",   xfinity:"134",  spectrum:"25"   },
+      "Charlotte Hornets":      {name:"Hornets.TV",             directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Chicago Bulls":          {name:"NBC Sports Chicago",      directv:"665",  dish:"—",   xfinity:"40",   spectrum:"—"    },
+      "Cleveland Cavaliers":    {name:"Cavaliers.TV",           directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Dallas Mavericks":       {name:"Mavericks.TV",           directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Denver Nuggets":         {name:"Altitude Sports",         directv:"681",  dish:"—",   xfinity:"1250", spectrum:"36"   },
+      "Detroit Pistons":        {name:"Detroit SportsNet",       directv:"663",  dish:"—",   xfinity:"1253", spectrum:"213"  },
+      "Golden State Warriors":  {name:"NBC Sports Bay Area",     directv:"696",  dish:"419", xfinity:"40",   spectrum:"—"    },
+      "Houston Rockets":        {name:"Space City Home Network", directv:"674",  dish:"—",   xfinity:"39",   spectrum:"—"    },
+      "Indiana Pacers":         {name:"Pacers.TV",              directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Los Angeles Clippers":   {name:"Clippers.TV",            directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Los Angeles Lakers":     {name:"Spectrum SportsNet",      directv:"691",  dish:"—",   xfinity:"—",    spectrum:"37"   },
+      "Memphis Grizzlies":      {name:"Grizzlies.TV",           directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Miami Heat":             {name:"Heat.TV",                directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Milwaukee Bucks":        {name:"Bucks.TV",               directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Minnesota Timberwolves": {name:"Bally Sports North",      directv:"671",  dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "New Orleans Pelicans":   {name:"Pelicans.TV",            directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "New York Knicks":        {name:"MSG Network",             directv:"634",  dish:"—",   xfinity:"—",    spectrum:"55"   },
+      "Oklahoma City Thunder":  {name:"Bally Sports Oklahoma",  directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Orlando Magic":          {name:"Magic.TV",               directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Philadelphia 76ers":     {name:"NBC Sports Philly",       directv:"642",  dish:"445", xfinity:"846",  spectrum:"—"    },
+      "Phoenix Suns":           {name:"Suns.TV",                directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Portland Trail Blazers": {name:"ROOT Sports NW",          directv:"687",  dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Sacramento Kings":       {name:"NBC Sports California",   directv:"698",  dish:"—",   xfinity:"721",  spectrum:"—"    },
+      "San Antonio Spurs":      {name:"Bally Sports SW",        directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Toronto Raptors":        {name:"Sportsnet ONE (CA)",      directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Utah Jazz":              {name:"Jazz.TV",                directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Washington Wizards":     {name:"Monumental Sports",       directv:"642",  dish:"—",   xfinity:"—",    spectrum:"—"    },
+      // ── NHL ──────────────────────────────────────────────────────────────
+      "Anaheim Ducks":          {name:"FanDuel Sports West",     directv:"692",  dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Arizona Coyotes":        {name:"Arizona Sports (OTA)",   directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Boston Bruins":          {name:"NESN",                    directv:"628",  dish:"434", xfinity:"51",   spectrum:"—"    },
+      "Buffalo Sabres":         {name:"TSN1 / MSG WNY",          directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Calgary Flames":         {name:"Sportsnet West (CA)",     directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Carolina Hurricanes":    {name:"ESPN (national)",          directv:"206",  dish:"140", xfinity:"29",   spectrum:"28"   },
+      "Chicago Blackhawks":     {name:"NBC Sports Chicago",       directv:"665",  dish:"—",   xfinity:"40",   spectrum:"—"    },
+      "Colorado Avalanche":     {name:"Altitude Sports",          directv:"681",  dish:"—",   xfinity:"1250", spectrum:"36"   },
+      "Columbus Blue Jackets":  {name:"Jackets.TV",              directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Dallas Stars":           {name:"Stars.TV",                directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Detroit Red Wings":      {name:"Detroit SportsNet",        directv:"663",  dish:"—",   xfinity:"1253", spectrum:"213"  },
+      "Edmonton Oilers":        {name:"Sportsnet West (CA)",      directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Florida Panthers":       {name:"ABC/ESPN (national)",      directv:"206",  dish:"140", xfinity:"29",   spectrum:"28"   },
+      "Los Angeles Kings":      {name:"Spectrum SportsNet",       directv:"691",  dish:"—",   xfinity:"—",    spectrum:"37"   },
+      "Minnesota Wild":         {name:"Bally Sports North",       directv:"671",  dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Montreal Canadiens":     {name:"TSN2 (CA)",                directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Nashville Predators":    {name:"Predators.TV",            directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "New Jersey Devils":      {name:"MSG SportsNet",            directv:"635",  dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "New York Islanders":     {name:"MSG SportsNet",            directv:"635",  dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "New York Rangers":       {name:"MSG Network",              directv:"634",  dish:"—",   xfinity:"—",    spectrum:"55"   },
+      "Ottawa Senators":        {name:"TSN2 (CA)",                directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Philadelphia Flyers":    {name:"NBC Sports Philly",        directv:"642",  dish:"445", xfinity:"846",  spectrum:"—"    },
+      "Pittsburgh Penguins":    {name:"SportsNet Pittsburgh",     directv:"659",  dish:"—",   xfinity:"1258", spectrum:"324"  },
+      "San Jose Sharks":        {name:"NBC Sports California",    directv:"698",  dish:"—",   xfinity:"721",  spectrum:"—"    },
+      "Seattle Kraken":         {name:"ROOT Sports NW",           directv:"687",  dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "St. Louis Blues":        {name:"Blues.TV",                directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Tampa Bay Lightning":    {name:"Lightning.TV",            directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Toronto Maple Leafs":    {name:"Sportsnet (CA)",           directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Vancouver Canucks":      {name:"Sportsnet Pacific (CA)",   directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Vegas Golden Knights":   {name:"TNT / truTV",              directv:"245",  dish:"242", xfinity:"41",   spectrum:"33"   },
+      "Washington Capitals":    {name:"Monumental Sports",        directv:"642",  dish:"—",   xfinity:"—",    spectrum:"—"    },
+      "Winnipeg Jets":          {name:"TSN1 (CA)",                directv:"—",    dish:"—",   xfinity:"—",    spectrum:"—"    },
+    };
+
+
+
+    // Get RSN channel for a team on a specific US provider
+    function getRSNChannel(teamName, provider) {
+      const rsn = US_RSN[teamName];
+      if (!rsn) return null;
+      const ch = rsn[provider] || "—";
+      if (ch === "—") return { ch:"📱", name:`${rsn.name} (streaming only)` };
+      return { ch, name: rsn.name };
+    }
+
+    function getBcast(league, home, away, isUS) {
+      if (isUS) {
+        // National broadcasts — RSN handled separately in getCh
+        if (league==="nba") return "ESPN";
+        if (league==="nhl") {
+          if (home==="Carolina Hurricanes"||away==="Carolina Hurricanes") return "ESPN";
+          if (home==="Florida Panthers"||away==="Florida Panthers") return "ABC/ESPN";
+          return "TNT";
+        }
+        if (league==="nfl") return "NFL Network";
+        if (league==="mlb") return "RSN";
+        if (league==="ucl") return "CBS Sports";
+        if (league==="wc")  return "Fox Sports";
+        if (league==="pga") return "CBS Sports";
+        if (league==="f1")  return "ESPN";
+        if (league==="atp"||league==="wta") return "Tennis Channel";
+        return "ESPN";
+      }
+      // Canadian — check explicit map first
+      if (BCAST_MAP[home]) return BCAST_MAP[home];
+      if (BCAST_MAP[away]) return BCAST_MAP[away];
+      if (NOT_ON_CABLE.has(home)||NOT_ON_CABLE.has(away)) return "appletv";
+      // NBA: Conference Finals & Finals are on ESPN Canada = TSN
+      // Regular season teams not in map → Sportsnet ONE
+      if (league==="nba") {
+        // If either team is an ESPN/TSN playoff team, it's on TSN
+        if (NBA_TSN_TEAMS.has(home)||NBA_TSN_TEAMS.has(away)) return "TSN1";
+        return "Sportsnet ONE";
+      }
+      if (league==="nhl") return "Sportsnet West";
+      if (league==="mlb") return "appletv";
+      if (league==="ucl") return "CBS";
+      if (league==="nfl") return "TSN1";
+      return "TSN1";
+    }
+
+    const US_PROVIDERS = new Set(["directv","dish","xfinity","spectrum"]);
+
+    // "Sportsnet-Jays" = Blue Jays games rotate between SN ONE, SN West/regional, SN 360
+    // We show SN ONE as primary since it's their most common channel
+    const SN_JAYS_LOOKUP = "Sportsnet ONE";
+
+    function getCh(bcast, provider, region, home, away) {
+      if (STREAMING[bcast]) return null;
+      if (bcast==="Apple TV+") return {ch:"📱",name:"Apple TV+"};
+      // RSN: look up team-specific regional channel
+      if (bcast==="RSN" && US_PROVIDERS.has(provider)) {
+        const provKey = provider==="directv"?"directv":provider==="dish"?"dish":provider==="xfinity"?"xfinity":"spectrum";
+        const homRSN = home ? getRSNChannel(home, provKey) : null;
+        const awRSN  = away ? getRSNChannel(away, provKey) : null;
+        // For home team games, prefer home RSN; for national matchups pick either
+        const rsn = homRSN || awRSN;
+        if (rsn) return rsn;
+        return {ch:"📺", name:"Check Local Guide"};
+      }
+      // Also handle Fox Sports for World Cup
+      if (bcast==="Fox Sports" && US_PROVIDERS.has(provider)) {
+        const foxChs = {directv:"219", dish:"150", xfinity:"", spectrum:"65"};
+        const xfinityFox = {nyc:"87",la:"87",chicago:"87",houston:"87",phoenix:"87",philly:"87",
+          boston:"87",dc:"87",miami:"87",seattle:"87",dallas:"87",denver:"87",atlanta:"87",
+          minneapolis:"87",detroit:"87",pittsburgh:"87",portland:"87",sacramento:"87",
+          cleveland:"87",tampa:"87",kansas_city:"87",milwaukee:"87",st_louis:"87",
+          san_diego:"87",cincinnati:"87",buffalo:"87",charlotte:"87",raleigh:"87",
+          indianapolis:"87",nashville:"87",columbus:"87",new_orleans:"87",memphis:"87"};
+        if (provider==="xfinity") {
+          const ch = xfinityFox[region] || "87";
+          return {ch, name:"FS1/Fox Sports"};
+        }
+        const ch = foxChs[provider];
+        if (ch) return {ch, name:"FS1/Fox Sports"};
+        return null;
+      }
+      // FS2 — second concurrent Fox Sports game
+      if (bcast==="FS2" && US_PROVIDERS.has(provider)) {
+        const fs2Chs = {directv:"618", dish:"149", xfinity:"88", spectrum:"311"};
+        const ch = fs2Chs[provider];
+        if (ch) return {ch, name:"FS2"};
+        return null;
+      }
+      // Tennis Channel
+      if (bcast==="Tennis Channel" && US_PROVIDERS.has(provider)) {
+        const tenisChs = {directv:"218", dish:"400", spectrum:"287"};
+        const ch = tenisChs[provider];
+        if (ch) return {ch, name:"Tennis Channel"};
+        return null;
+      }
+      // Resolve Blue Jays special broadcaster
+      if (bcast === "Sportsnet-Jays") bcast = SN_JAYS_LOOKUP;
+      // US providers
+      if (US_PROVIDERS.has(provider)) {
+        // DirecTV and DISH are national — same channels everywhere
+        // Xfinity varies by city region; Spectrum uses national lineup
+        const regKey = (provider==="directv"||provider==="dish"||provider==="spectrum") ? "nat" : region;
+        const reg = CHANNELS[provider]?.[regKey] || CHANNELS[provider]?.["nyc"]; // fallback to NYC
+        if (!reg) return null;
+        const num = reg[bcast];
+        if (!num) return null;
+        return {ch:num, name:CH_NAMES.us?.[bcast]||bcast};
+      }
+      // Canadian providers
+      const regKey=(provider==="bell_fibe"||provider==="bell_sat")?"nat":region;
+      const reg=CHANNELS[provider]?.[regKey];
+      if (!reg) return null;
+      const snMap={ab:"Sportsnet West",bc:"Sportsnet Pacific",on:"Sportsnet Ontario",qc:"Sportsnet East",nat:"Sportsnet Ontario"};
+      let key=bcast;
+      // Only remap generic regional Sportsnet — NOT Sportsnet ONE or Sportsnet 360
+      if (["Sportsnet West","Sportsnet Pacific","Sportsnet Ontario","Sportsnet East"].includes(bcast))
+        key=snMap[regKey]||bcast;
+      // Sportsnet ONE and Sportsnet 360 look up directly — no remapping
+      const num=reg[key];
+      if (!num) return null;
+      const nameKey=(provider==="bell_fibe"||provider==="bell_sat")?"nat":region;
+      return {ch:num,name:CH_NAMES[nameKey]?.[key]||key};
+    }
+
+    // ESPN API
+    // ESPN scoreboard URLs — fetch today + next 7 days
+    const ESPN_LEAGUES = {
+      nhl:"https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard",
+      nba:"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
+      mlb:"https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard",
+      nfl:"https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
+    };
+
+    function getDates(numDays) {
+      const dates = [];
+      for (let i = 0; i < numDays; i++) {
+        const d = new Date();
+        d.setDate(d.getDate() + i);
+        dates.push(d.toISOString().slice(0,10).replace(/-/g,""));
+      }
+      return dates;
+    }
+
+    function parseESPN(ev, league) {
+      const comp=ev.competitions?.[0];
+      if (!comp) return null;
+      const homeT=comp.competitors?.find(t=>t.homeAway==="home");
+      const awayT=comp.competitors?.find(t=>t.homeAway==="away");
+      if (!homeT||!awayT) return null;
+      const home=homeT.team.displayName, away=awayT.team.displayName;
+      if (home==="Team TBD"||away==="Team TBD") return null;
+      const state=comp.status?.type?.state||"pre";
+      const done=comp.status?.type?.completed;
+      const start=new Date(ev.date), now=new Date();
+      if (state==="post"||done) {
+        // finished — only show last 36h
+        if ((now-start)>36*3600000) return null;
+      }
+      // Determine if game is today or a future day
+      const todayStr=now.toDateString();
+      const gameStr=start.toDateString();
+      const isToday=todayStr===gameStr;
+      let status;
+      if (state==="in") status="inprogress";
+      else if (state==="post"||done) status="final";
+      else if (isToday) status="scheduled";   // today → ON TODAY
+      else status="upcoming";                  // future → COMING UP
+      // Drop stale "today" games that already started 6h+ ago with no live status update
+      if (status==="scheduled"&&(now-start)>6*3600000) return null;
+      const dateOpts={weekday:"short",month:"short",day:"numeric"};
+      const timeOpts={hour:"numeric",minute:"2-digit",timeZone:"America/Edmonton"};
+      let time;
+      if (status==="inprogress") time=`LIVE · ${comp.status?.type?.shortDetail||""}`;
+      else if (status==="final") time=start.toLocaleDateString("en-CA",{month:"short",day:"numeric"});
+      else time=`${start.toLocaleDateString("en-US",dateOpts)} · ${start.toLocaleTimeString("en-US",timeOpts)} MT`;
+      const venue = comp.venue ? `${comp.venue.fullName}${comp.venue.address?.city ? ", " + comp.venue.address.city : ""}` : "";
+      return {
+        id:`${league}-${ev.id}`,league,home,away,
+        homeLogo:homeT.team.logo||"",
+        awayLogo:awayT.team.logo||"",
+        homeScore:parseInt(homeT.score)||0,awayScore:parseInt(awayT.score)||0,
+        status,time,note:comp.series?.summary||(venue||""),
+        broadcaster:getBcast(league,home,away,false),
+        broadcasterUS:getBcast(league,home,away,true),
+        startTime:start.getTime(),
+      };
+    }
+
+    async function fetchESPN() {
+      const games=[];
+      const dates=getDates(8); // today + 7 days
+      const seen=new Set();
+      await Promise.all(
+        Object.entries(ESPN_LEAGUES).flatMap(([league,url])=>
+          dates.map(async date=>{
+            try {
+              const controller=new AbortController();
+              const timer=setTimeout(()=>controller.abort(),8000);
+              const r=await fetch(`${url}?dates=${date}`,{signal:controller.signal});
+              clearTimeout(timer);
+              const d=await r.json();
+              for (const ev of d.events||[]) {
+                if(seen.has(ev.id)) continue;
+                seen.add(ev.id);
+                const g=parseESPN(ev,league);
+                if(g) games.push(g);
+              }
+            } catch(e){ console.warn("ESPN",league,date,e.message); }
+          })
+        )
+      );
+      return games;
+    }
+
+    // API-Sports UCL
+    async function fetchUCL() {
+      const games=[];
+      try {
+        const headers={"x-apisports-key":API_SPORTS_KEY};
+        // Try live first
+        let r=await fetch("https://v3.football.api-sports.io/fixtures?league=2&season=2025&live=all",{headers});
+        let d=await r.json();
+        let fixtures=d.response||[];
+        // If no live, get next 5
+        if (!fixtures.length) {
+          r=await fetch("https://v3.football.api-sports.io/fixtures?league=2&season=2025&next=5",{headers});
+          d=await r.json();
+          fixtures=d.response||[];
+        }
+        // Also get last 3 recent results
+        const r2=await fetch("https://v3.football.api-sports.io/fixtures?league=2&season=2025&last=3",{headers});
+        const d2=await r2.json();
+        fixtures=[...fixtures,...(d2.response||[])];
+
+        const seen=new Set();
+        for (const f of fixtures) {
+          const id=`ucl-${f.fixture.id}`;
+          if (seen.has(id)) continue; seen.add(id);
+          const home=f.teams.home.name, away=f.teams.away.name;
+          const short=f.fixture.status.short;
+          const isLive=["1H","2H","HT","ET","P"].includes(short);
+          const isFinal=["FT","AET","PEN"].includes(short);
+          const start=new Date(f.fixture.date), now=new Date();
+          if (isFinal&&(now-start)>36*3600000) continue;
+          let status,time;
+          const timeOpts={hour:"numeric",minute:"2-digit",timeZone:"America/Edmonton"};
+          const dateOpts={weekday:"short",month:"short",day:"numeric"};
+          if (isLive){ status="inprogress"; time=`LIVE · ${f.fixture.status.elapsed}'`; }
+          else if (isFinal){ status="final"; time=start.toLocaleDateString("en-CA",{month:"short",day:"numeric"}); }
+          else { status="upcoming"; time=`${start.toLocaleDateString("en-US",dateOpts)} · ${start.toLocaleTimeString("en-US",timeOpts)} MT`; }
+          games.push({
+            id,league:"ucl",home,away,
+            homeScore:f.goals.home||0,awayScore:f.goals.away||0,
+            status,time,note:f.league.round||"",
+            broadcaster:getBcast("ucl",home,away),startTime:start.getTime(),
+          });
+        }
+      } catch(e){ console.warn("UCL",e.message); }
+      return games;
+    }
+
+    // ── LIVE WORLD CUP SCORES (API-Sports football, league=1) ────────────────
+    const WC_COUNTRY_CODES = {
+      "Mexico":"mx","South Africa":"za","South Korea":"kr","Korea Republic":"kr","Czech Republic":"cz","Czechia":"cz",
+      "Canada":"ca","Bosnia and Herzegovina":"ba","Bosnia & Herzegovina":"ba","Bosnia andHerzegovina":"ba","USA":"us","United States":"us","Paraguay":"py",
+      "Qatar":"qa","Switzerland":"ch","Brazil":"br","Morocco":"ma","Haiti":"ht","Scotland":"gb-sct","Australia":"au",
+      "Turkey":"tr","Türkiye":"tr","Germany":"de","Curacao":"cw","Curaçao":"cw","Netherlands":"nl","Japan":"jp",
+      "Ivory Coast":"ci","Côte d'Ivoire":"ci","Cote d'Ivoire":"ci","Ecuador":"ec","Belgium":"be","Iran":"ir",
+      "Spain":"es","Argentina":"ar","France":"fr","England":"gb-eng","Portugal":"pt","DR Congo":"cd","Congo DR":"cd",
+      "Uruguay":"uy","Colombia":"co","Croatia":"hr","Denmark":"dk","Poland":"pl","Senegal":"sn","Nigeria":"ng",
+      "Egypt":"eg","Ghana":"gh","Cameroon":"cm","Tunisia":"tn","Algeria":"dz","Saudi Arabia":"sa","Jordan":"jo",
+      "Uzbekistan":"uz","New Zealand":"nz","Norway":"no","Austria":"at","Italy":"it","Greece":"gr","Panama":"pa",
+      "Costa Rica":"cr","Jamaica":"jm","Honduras":"hn","Cape Verde":"cv","Cabo Verde":"cv","Peru":"pe","Venezuela":"ve","Chile":"cl","Iraq":"iq","Sweden":"se","Colombia":"co","Uzbekistan":"uz","United States":"us","IR Iran":"ir","Republic of Ireland":"ie","Korea Republic":"kr","Croatia":"hr","Panama":"pa","Ghana":"gh","Algeria":"dz","Jordan":"jo","Austria":"at","Norway":"no","Senegal":"sn","Egypt":"eg","New Zealand":"nz","Tunisia":"tn","Saudi Arabia":"sa","Sweden":"se","Türkiye":"tr","Turkiye":"tr",
+    };
+    function flagURL(country){
+      // Strip maple leaf, US flag emoji, and extra whitespace before lookup
+      const clean = (country||"").replace("🍁","").replace("🇺🇸","").replace("&","and").trim();
+      const code = WC_COUNTRY_CODES[clean] || WC_COUNTRY_CODES[country];
+      if(!code) return null;
+      return `https://flagcdn.com/w80/${code}.png`;
+    }
+
+    async function fetchWorldCup() {
+      // ESPN free public API — no key needed, same source as NHL/MLB/NBA
+      const games=[];
+      try {
+        const today=new Date();
+        const dates=[];
+        // Today + next 4 days + yesterday (for recent finals)
+        for (let i=-1;i<=4;i++){ const d=new Date(today); d.setDate(d.getDate()+i); dates.push(d.toISOString().slice(0,10).replace(/-/g,"")); }
+        const urls=dates.map(d=>`https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard?dates=${d}`);
+        const responses=await Promise.all(urls.map(u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null)));
+        const seen=new Set();
+        for (const data of responses) {
+          if (!data?.events) continue;
+          for (const ev of data.events) {
+            const comp=ev.competitions?.[0];
+            if (!comp) continue;
+            const homeT=comp.competitors?.find(t=>t.homeAway==="home");
+            const awayT=comp.competitors?.find(t=>t.homeAway==="away");
+            if (!homeT||!awayT) continue;
+            const home=homeT.team.displayName||homeT.team.name;
+            const away=awayT.team.displayName||awayT.team.name;
+            if (!home||!away||home==="TBD"||away==="TBD") continue;
+            const id=`wc-${ev.id}`;
+            if (seen.has(id)) continue; seen.add(id);
+            const state=comp.status?.type?.state||"pre";
+            const done=comp.status?.type?.completed;
+            const start=new Date(ev.date), now=new Date();
+            if ((state==="post"||done)&&(now-start)>36*3600000) continue;
+            let status,time;
+            if (state==="in"){ status="inprogress"; time=`LIVE · ${comp.status?.type?.shortDetail||comp.status?.displayClock||""}`; }
+            else if (state==="post"||done){ status="final"; time=start.toLocaleDateString("en-CA",{month:"short",day:"numeric"}); }
+            else {
+              const isToday=now.toDateString()===start.toDateString();
+              status=isToday?"scheduled":"upcoming";
+              time=`${start.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})} · ${start.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Edmonton"})} MT`;
+            }
+            // ESPN provides venue
+            const venue=comp.venue?`${comp.venue.fullName}${comp.venue.address?.city?", "+comp.venue.address.city:""}`:"";
+            games.push({
+              id,league:"wc",home,away,
+              homeScore:parseInt(homeT.score)||0,awayScore:parseInt(awayT.score)||0,
+              status,time,note:venue||"Group Stage",
+              broadcaster:"TSN1",broadcasterUS:"Fox Sports",
+              startTime:start.getTime(),
+              liveData:true,
+            });
+          }
+        }
+        console.log("World Cup (ESPN) returned",games.length,"games");
+      } catch(e){ console.warn("WorldCup ESPN fetch failed:",e.message); }
+      return games;
+    }
+
+    // Static fallbacks for PGA, F1, Tennis, EPL, UFC
+                // ── DYNAMIC TENNIS GENERATOR ─────────────────────────────────────────────
+    // Generates daily ATP/WTA entries for any tournament automatically
+    // Just add tournaments here — past days are never shown
+    const TENNIS_TOURNAMENTS = [
+      // Format: { name, start, end, note, atpBcast, wtaBcast, dailyTime }
+      {
+        name: "Roland Garros",
+        start: new Date("2026-05-24"),
+        end:   new Date("2026-06-07"),
+        rounds: [
+          { label:"Round 1",      days:[0,1,2,3]    },
+          { label:"Round 2",      days:[4,5,6]      },
+          { label:"Round 3",      days:[7,8]        },
+          { label:"Round 4",      days:[9,10]       },
+          { label:"Quarterfinals",days:[11,12]      },
+          { label:"WTA Semis",    days:[13], wtaOnly:true },
+          { label:"ATP Semis",    days:[13], atpOnly:true },
+          { label:"WTA Final",    days:[14], wtaOnly:true },
+          { label:"ATP Final",    days:[15], atpOnly:true },
+        ],
+        atpNote:  "TSN1–5",
+        wtaNote:  "TSN1–5",
+        atpBcast: "TSN1",
+        wtaBcast: "TSN2",
+        dailyTime:"3:00 AM MT",
+      },
+      {
+        name: "Wimbledon",
+        start: new Date("2026-06-29"),
+        end:   new Date("2026-07-12"),
+        rounds: [
+          { label:"Round 1",      days:[0,1]        },
+          { label:"Round 2",      days:[2,3]        },
+          { label:"Round 3",      days:[4,5]        },
+          { label:"Round 4",      days:[7,8]        },
+          { label:"Quarterfinals",days:[9,10]       },
+          { label:"WTA Semis",    days:[11], wtaOnly:true },
+          { label:"ATP Semis",    days:[11], atpOnly:true },
+          { label:"WTA Final",    days:[12], wtaOnly:true },
+          { label:"ATP Final",    days:[13], atpOnly:true },
+        ],
+        atpNote:  "TSN",
+        wtaNote:  "TSN",
+        atpBcast: "TSN1",
+        wtaBcast: "TSN2",
+        dailyTime:"4:00 AM MT",
+      },
+      {
+        name: "US Open",
+        start: new Date("2026-08-31"),
+        end:   new Date("2026-09-13"),
+        rounds: [
+          { label:"Round 1",      days:[0,1]        },
+          { label:"Round 2",      days:[2,3]        },
+          { label:"Round 3",      days:[4,5]        },
+          { label:"Round 4",      days:[7,8]        },
+          { label:"Quarterfinals",days:[9,10]       },
+          { label:"WTA Semis",    days:[11], wtaOnly:true },
+          { label:"ATP Semis",    days:[11], atpOnly:true },
+          { label:"WTA Final",    days:[12], wtaOnly:true },
+          { label:"ATP Final",    days:[13], atpOnly:true },
+        ],
+        atpNote:  "TSN",
+        wtaNote:  "TSN",
+        atpBcast: "TSN1",
+        wtaBcast: "TSN2",
+        dailyTime:"11:00 AM MT",
+      },
+      {
+        name: "Australian Open",
+        start: new Date("2027-01-18"),
+        end:   new Date("2027-02-01"),
+        rounds: [
+          { label:"Round 1",      days:[0,1]        },
+          { label:"Round 2",      days:[2,3]        },
+          { label:"Round 3",      days:[4,5]        },
+          { label:"Round 4",      days:[7,8]        },
+          { label:"Quarterfinals",days:[9,10]       },
+          { label:"WTA Semis",    days:[11], wtaOnly:true },
+          { label:"ATP Semis",    days:[11], atpOnly:true },
+          { label:"WTA Final",    days:[12], wtaOnly:true },
+          { label:"ATP Final",    days:[13], atpOnly:true },
+        ],
+        atpNote:  "TSN",
+        wtaNote:  "TSN",
+        atpBcast: "TSN1",
+        wtaBcast: "TSN2",
+        dailyTime:"8:00 PM MT",
+      },
+    ];
+
+    function generateTennisEvents() {
+      const now = Date.now();
+      const todayMidnight = new Date(); todayMidnight.setHours(0,0,0,0);
+      const twoWeeksOut = now + 14 * 24 * 3600000;
+      const days7 = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+      const mons  = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      const events = [];
+
+      for (const t of TENNIS_TOURNAMENTS) {
+        const startMs = t.start.getTime();
+        const endMs   = t.end.getTime();
+        if (endMs < todayMidnight.getTime()) continue; // whole tournament is past
+        if (startMs > twoWeeksOut) continue;           // too far out
+
+        const totalDays = Math.round((endMs - startMs) / 86400000);
+
+        for (let i = 0; i <= totalDays; i++) {
+          const dayMs = startMs + i * 86400000;
+          if (dayMs < todayMidnight.getTime()) continue; // past day
+          if (dayMs > twoWeeksOut) break;               // too far out
+
+          // Find the round for this day
+          let roundLabel = "";
+          let atpOnly = false, wtaOnly = false;
+          for (const r of t.rounds) {
+            if (r.days.includes(i)) {
+              roundLabel = r.label;
+              atpOnly = r.atpOnly || false;
+              wtaOnly = r.wtaOnly || false;
+              break;
+            }
+          }
+          if (!roundLabel) continue; // day off (e.g. middle Sunday at Wimbledon)
+
+          const d = new Date(dayMs);
+          const dayLabel = `${days7[d.getDay()]} ${mons[d.getMonth()]} ${d.getDate()}`;
+          const isToday  = d.toDateString() === new Date().toDateString();
+          const status   = isToday ? "scheduled" : "upcoming";
+          const timeStr  = `${dayLabel} · ${t.dailyTime}`;
+
+          if (!wtaOnly) {
+            events.push({
+              id: `atp-${t.name.replace(/\s/g,"-").toLowerCase()}-day${i}`,
+              league: "atp",
+              away: `ATP ${t.name}`,
+              home: roundLabel,
+              status, time: timeStr,
+              note: `${t.atpNote}`,
+              broadcaster: t.atpBcast,
+              startTime: dayMs,
+            });
+          }
+          if (!atpOnly) {
+            events.push({
+              id: `wta-${t.name.replace(/\s/g,"-").toLowerCase()}-day${i}`,
+              league: "wta",
+              away: `WTA ${t.name}`,
+              home: roundLabel,
+              status, time: timeStr,
+              note: `${t.wtaNote}`,
+              broadcaster: t.wtaBcast,
+              startTime: dayMs,
+            });
+          }
+        }
+      }
+      return events;
+    }
+
+    // Generate tennis events once at load time
+    const TENNIS_EVENTS = generateTennisEvents();
+
+    const STATIC = [
+
+      // ── FIFA WORLD CUP 2026 — Jun 11 to Jul 19 ───────────────────────────
+      // 🍁 Canada's games on TSN/CTV · All others on TSN
+
+      // GROUP STAGE — Week 1 (Jun 11-14)
+      // ── FIFA WORLD CUP 2026 — real schedule (live games auto-update via API) ──
+      // RECENT FINALS (Jun 16-17)
+      { id:"wc-arg-alg",  league:"wc", away:"Argentina",  home:"Algeria",  status:"final", time:"Jun 16", note:"Group J · Argentina won 3–0",       broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-16T19:00:00Z").getTime(), awayScore:3, homeScore:0 },
+      { id:"wc-aut-jor",  league:"wc", away:"Austria",    home:"Jordan",   status:"final", time:"Jun 16", note:"Group J · Austria won 3–1",         broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-16T22:00:00Z").getTime(), awayScore:3, homeScore:1 },
+      { id:"wc-eng-cro",  league:"wc", away:"England",    home:"Croatia",  status:"final", time:"Jun 17", note:"Group L · England won 4–2",         broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-17T19:00:00Z").getTime(), awayScore:4, homeScore:2 },
+      { id:"wc-por-cod",  league:"wc", away:"Portugal",   home:"DR Congo", status:"final", time:"Jun 17", note:"Group L · Draw 1–1",                broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-17T20:00:00Z").getTime(), awayScore:1, homeScore:1 },
+      { id:"wc-gha-pan",  league:"wc", away:"Ghana",      home:"Panama",   status:"final", time:"Jun 17", note:"Group L · Ghana won 1–0",           broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-17T16:00:00Z").getTime(), awayScore:1, homeScore:0 },
+      { id:"wc-col-uzb",  league:"wc", away:"Colombia",   home:"Uzbekistan",status:"final",time:"Jun 17", note:"Group K · Colombia won 3–1",        broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-17T23:00:00Z").getTime(), awayScore:3, homeScore:1 },
+
+      // UPCOMING — Thu Jun 18
+      { id:"wc-cze-rsa",  league:"wc", away:"Czechia",     home:"South Africa",         status:"upcoming", time:"Thu Jun 18 · 11:00 AM MT", note:"Group A · TSN",                              broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-18T17:00:00Z").getTime() },
+      { id:"wc-sui-bih",  league:"wc", away:"Switzerland",  home:"Bosnia and Herzegovina",status:"upcoming",time:"Thu Jun 18 · 1:00 PM MT",  note:"Group B · TSN",                              broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-18T19:00:00Z").getTime() },
+      { id:"wc-can-qat",  league:"wc", away:"🍁 Canada",    home:"Qatar",                status:"upcoming", time:"Thu Jun 18 · 4:00 PM MT",  note:"Group B · BC Place, Vancouver · TSN/CTV 🔥", broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-18T22:00:00Z").getTime() },
+      { id:"wc-mex-kor",  league:"wc", away:"Mexico",       home:"South Korea",          status:"upcoming", time:"Thu Jun 18 · 7:00 PM MT",  note:"Group A · Estadio Azteca · TSN",             broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-19T01:00:00Z").getTime() },
+
+      // UPCOMING — Fri Jun 19
+      { id:"wc-usa-aus",  league:"wc", away:"USA 🇺🇸",      home:"Australia",            status:"upcoming", time:"Fri Jun 19 · 1:00 PM MT",  note:"Group D · TSN",                              broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-19T19:00:00Z").getTime() },
+      { id:"wc-mar-sco",  league:"wc", away:"Morocco",      home:"Scotland",             status:"upcoming", time:"Fri Jun 19 · 4:00 PM MT",  note:"Group C · TSN",                              broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-19T22:00:00Z").getTime() },
+      { id:"wc-bra-hai",  league:"wc", away:"Brazil",       home:"Haiti",                status:"upcoming", time:"Fri Jun 19 · 7:00 PM MT",  note:"Group C · TSN",                              broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-20T01:00:00Z").getTime() },
+      { id:"wc-par-tur",  league:"wc", away:"Paraguay",     home:"Türkiye",              status:"upcoming", time:"Fri Jun 19 · 9:00 PM MT",  note:"Group D · TSN",                              broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-20T03:00:00Z").getTime() },
+
+      // UPCOMING — Sat Jun 20
+      { id:"wc-ned-swe",  league:"wc", away:"Netherlands",  home:"Sweden",               status:"upcoming", time:"Sat Jun 20 · 11:00 AM MT", note:"Group F · Houston · TSN",                    broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-20T17:00:00Z").getTime() },
+      { id:"wc-ger-civ",  league:"wc", away:"Germany",      home:"Côte d'Ivoire",        status:"upcoming", time:"Sat Jun 20 · 2:00 PM MT",  note:"Group E · Toronto · TSN",                    broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-20T20:00:00Z").getTime() },
+      { id:"wc-ecu-cuw",  league:"wc", away:"Ecuador",      home:"Curaçao",              status:"upcoming", time:"Sat Jun 20 · 6:00 PM MT",  note:"Group E · Kansas City · TSN",                broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-21T00:00:00Z").getTime() },
+
+      // UPCOMING — Sun Jun 21
+      { id:"wc-esp-ksa",  league:"wc", away:"Spain",        home:"Saudi Arabia",         status:"upcoming", time:"Sun Jun 21 · 10:00 AM MT", note:"Group H · Atlanta · TSN",                    broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-21T16:00:00Z").getTime() },
+      { id:"wc-tun-jpn",  league:"wc", away:"Tunisia",      home:"Japan",                status:"upcoming", time:"Sat Jun 20 · 10:00 PM MT", note:"Group F · Monterrey · TSN",                  broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-21T04:00:00Z").getTime() },
+      { id:"wc-bel-irn",  league:"wc", away:"Belgium",      home:"Iran",                 status:"upcoming", time:"Sun Jun 21 · 1:00 PM MT",  note:"Group G · TSN",                              broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-21T19:00:00Z").getTime() },
+      { id:"wc-uru-cpv",  league:"wc", away:"Uruguay",      home:"Cabo Verde",           status:"upcoming", time:"Sun Jun 21 · 4:00 PM MT",  note:"Group G · TSN",                              broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-21T22:00:00Z").getTime() },
+      { id:"wc-nzl-egy",  league:"wc", away:"New Zealand",  home:"Egypt",                status:"upcoming", time:"Sun Jun 21 · 7:00 PM MT",  note:"Group G · TSN",                              broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-22T01:00:00Z").getTime() },
+
+      // UPCOMING — Mon Jun 22 (CORRECTED)
+      { id:"wc-arg-aut",  league:"wc", away:"Argentina",    home:"Austria",              status:"upcoming", time:"Mon Jun 22 · 11:00 AM MT", note:"Group J · Dallas · TSN",                     broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-22T17:00:00Z").getTime() },
+      { id:"wc-fra-irq",  league:"wc", away:"France",       home:"Iraq",                 status:"upcoming", time:"Mon Jun 22 · 3:00 PM MT",  note:"Group I · Philadelphia · TSN",               broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-22T21:00:00Z").getTime() },
+      { id:"wc-nor-sen",  league:"wc", away:"Norway",       home:"Senegal",              status:"upcoming", time:"Mon Jun 22 · 6:00 PM MT",  note:"Group I · TSN",                              broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-23T00:00:00Z").getTime() },
+      { id:"wc-jor-alg",  league:"wc", away:"Jordan",       home:"Algeria",              status:"upcoming", time:"Mon Jun 22 · 9:00 PM MT",  note:"Group J · Santa Clara · TSN",                broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-23T03:00:00Z").getTime() },
+
+      // UPCOMING — Tue Jun 23 (Canada's 3rd game + others)
+      { id:"wc-por-uzb",  league:"wc", away:"Portugal",     home:"Uzbekistan",           status:"upcoming", time:"Tue Jun 23 · 11:00 AM MT", note:"Group K · Houston · TSN",                    broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-23T17:00:00Z").getTime() },
+      { id:"wc-eng-gha",  league:"wc", away:"England",      home:"Ghana",                status:"upcoming", time:"Tue Jun 23 · 2:00 PM MT",  note:"Group L · Boston · TSN",                     broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-23T20:00:00Z").getTime() },
+      { id:"wc-pan-cro",  league:"wc", away:"Panama",       home:"Croatia",              status:"upcoming", time:"Tue Jun 23 · 5:00 PM MT",  note:"Group L · Toronto · TSN",                    broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-23T23:00:00Z").getTime() },
+
+      // UPCOMING — Wed Jun 24 (Canada's final group game)
+      { id:"wc-can-sui",  league:"wc", away:"🍁 Canada",    home:"Switzerland",          status:"upcoming", time:"Wed Jun 24 · TBD",         note:"Group B · BC Place, Vancouver · TSN/CTV 🔥", broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-24T19:00:00Z").getTime() },
+      { id:"wc-qat-bih",  league:"wc", away:"Qatar",        home:"Bosnia and Herzegovina",status:"upcoming",time:"Wed Jun 24 · TBD",         note:"Group B · TSN",                              broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-24T19:00:00Z").getTime() },
+
+      // KNOCKOUT STAGE
+      { id:"wc-r32",      league:"wc", away:"Round of 32",  home:"Jun 28 – Jul 3",       status:"upcoming", time:"Jun 28 – Jul 3",           note:"16 matches · TSN/CTV",                       broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-06-28T17:00:00Z").getTime() },
+      { id:"wc-r16",      league:"wc", away:"Round of 16",  home:"Jul 4 – Jul 7",        status:"upcoming", time:"Jul 4 – Jul 7",            note:"8 matches · TSN/CTV",                        broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-07-04T17:00:00Z").getTime() },
+      { id:"wc-qf",       league:"wc", away:"Quarterfinals",home:"Jul 9 – Jul 11",       status:"upcoming", time:"Jul 9 – Jul 11",           note:"4 matches · TSN/CTV",                        broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-07-09T17:00:00Z").getTime() },
+      { id:"wc-sf",       league:"wc", away:"Semifinals",   home:"Jul 14 & Jul 15",      status:"upcoming", time:"Jul 14 & Jul 15",          note:"TSN/CTV",                                    broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-07-14T17:00:00Z").getTime() },
+      { id:"wc-final",    league:"wc", away:"🏆 World Cup Final", home:"MetLife Stadium, NJ",   status:"upcoming", time:"Sun Jul 19 · 1:00 PM MT", note:"New York / New Jersey · TSN/CTV 🍁",              broadcaster:"TSN1", broadcasterUS:"Fox Sports", startTime:new Date("2026-07-19T17:00:00Z").getTime() },
+
+      // ── UCL FINAL ─────────────────────────────────────────────────────────
+      { id:"ucl-final",    league:"ucl", away:"Arsenal FC",       home:"Paris Saint-Germain", status:"upcoming", time:"Sat May 30 · 10:00 AM MT", note:"UCL Final · Cardiff · CBS Sports", broadcaster:"CBS",  startTime:new Date("2026-05-30T16:00:00Z").getTime() },
+
+      // ── CHARLES SCHWAB CHALLENGE ──────────────────────────────────────────
+      { id:"pga-sch-r1",   league:"pga", away:"PGA Tour", home:"Charles Schwab Challenge", status:"upcoming", time:"Thu May 28 · All Day", note:"Round 1 · Colonial CC, Fort Worth TX · TSN", broadcaster:"TSN1", startTime:new Date("2026-05-28T16:00:00Z").getTime() },
+      { id:"pga-sch-r2",   league:"pga", away:"PGA Tour", home:"Charles Schwab Challenge", status:"upcoming", time:"Fri May 29 · All Day", note:"Round 2 · Colonial CC, Fort Worth TX · TSN", broadcaster:"TSN1", startTime:new Date("2026-05-29T16:00:00Z").getTime() },
+      { id:"pga-sch-r3",   league:"pga", away:"PGA Tour", home:"Charles Schwab Challenge", status:"upcoming", time:"Sat May 30 · All Day", note:"Round 3 · Colonial CC, Fort Worth TX · TSN", broadcaster:"TSN1", startTime:new Date("2026-05-30T16:00:00Z").getTime() },
+      { id:"pga-sch-fn",   league:"pga", away:"PGA Tour", home:"Charles Schwab Challenge", status:"upcoming", time:"Sun May 31 · All Day", note:"Final Round · Colonial CC · TSN",            broadcaster:"TSN1", startTime:new Date("2026-05-31T16:00:00Z").getTime() },
+
+      // ── F1 ────────────────────────────────────────────────────────────────
+      { id:"f1-monaco",    league:"f1",  away:"F1 Monaco GP",    home:"Monaco · Race Day",   status:"upcoming", time:"Sun Jun 1 · 8:00 AM MT",   note:"🏎️ Live on TSN",            broadcaster:"TSN1", startTime:new Date("2026-06-01T14:00:00Z").getTime() },
+      { id:"f1-can",       league:"f1",  away:"F1 Canadian GP",  home:"Montréal · Round 7",  status:"upcoming", time:"Sun Jun 15 · 12:00 PM MT", note:"🍁 Live on TSN, CTV & RDS",  broadcaster:"TSN1", startTime:new Date("2026-06-15T18:00:00Z").getTime() },
+
+      // ── UFC ───────────────────────────────────────────────────────────────
+      // UFC Freedom 250: Topuria vs Gaethje — TONIGHT Jun 14
+      { id:"ufc-freedom-250", league:"ufc", away:"Ilia Topuria", home:"Justin Gaethje",
+        status:"scheduled", time:"Sun Jun 14 · 6:00 PM MT",
+        note:"UFC Freedom 250 · White House, Washington DC · Lightweight Title · Paramount+",
+        broadcaster:"tsnplus", broadcasterUS:"paramountplus",
+        startTime:new Date("2026-06-15T00:00:00Z").getTime() },
+      // Co-main event
+      { id:"ufc-freedom-comain", league:"ufc", away:"Alex Pereira", home:"Ciryl Gane",
+        status:"scheduled", time:"Sun Jun 14 · 6:00 PM MT",
+        note:"UFC Freedom 250 · Interim Heavyweight Title · Paramount+",
+        broadcaster:"tsnplus", broadcasterUS:"paramountplus",
+        startTime:new Date("2026-06-15T00:00:00Z").getTime() },
+      // UFC Fight Night 279 — Jun 20
+      { id:"ufc-fn-279", league:"ufc", away:"Manel Kape", home:"Kyoji Horiguchi",
+        status:"upcoming", time:"Sat Jun 20 · TBD",
+        note:"UFC Fight Night 279 · UFC Apex, Las Vegas · ESPN+",
+        broadcaster:"tsnplus", broadcasterUS:"espnplus",
+        startTime:new Date("2026-06-20T22:00:00Z").getTime() },
+      // UFC Fight Night 280 — Jun 27
+      { id:"ufc-fn-280", league:"ufc", away:"UFC Fight Night 280", home:"Baku, Azerbaijan",
+        status:"upcoming", time:"Sat Jun 27 · TBD",
+        note:"UFC Fight Night 280 · National Gymnastics Arena · ESPN+",
+        broadcaster:"tsnplus", broadcasterUS:"espnplus",
+        startTime:new Date("2026-06-27T14:00:00Z").getTime() },
+      { id:"ufc-fn-jun",   league:"ufc", away:"UFC Fight Night", home:"June Event",           status:"upcoming", time:"Sat Jun 6 · TBD",          note:"UFC Fight Night · TSN",      broadcaster:"TSN1", startTime:new Date("2026-06-06T22:00:00Z").getTime() },
+
+      // ── PGA CANADIAN OPEN ─────────────────────────────────────────────────
+      { id:"pga-canadian", league:"pga", away:"PGA Tour",        home:"RBC Canadian Open 🍁", status:"upcoming", time:"Thu Jun 11 – Sun Jun 14",  note:"TPC Toronto at Osprey Valley · TSN", broadcaster:"TSN1", startTime:new Date("2026-06-11T14:00:00Z").getTime() },
+
+      // ── WIMBLEDON ─────────────────────────────────────────────────────────
+
+      // ── EPL ───────────────────────────────────────────────────────────────
+      { id:"epl-final",    league:"epl", away:"Premier League",  home:"Final Day",            status:"upcoming", time:"Sun May 25",               note:"EPL · fuboTV", broadcaster:"fubo", startTime:new Date("2026-05-25T15:00:00Z").getTime() },
+    ];
+
+    function StatusDot({ status }) {
+      const isLive=status==="inprogress";
+      const color=isLive?"#ef4444":status==="scheduled"?"#22c55e":status==="upcoming"?"#16a34a":"#555";
+      const label=isLive?"LIVE":status==="scheduled"?"TODAY":status==="upcoming"?"UPCOMING":"FINAL";
+      return (
+        <span style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:10,color,fontWeight:700,letterSpacing:"0.12em"}}>
+          <span style={{width:7,height:7,borderRadius:"50%",background:color,display:"inline-block",...(isLive?{animation:"blink 1s infinite"}:{})}}/>
+          {label}
+        </span>
+      );
+    }
+
+
+    const WC_FLAGS = {
+      "Mexico":"🇲🇽","South Africa":"🇿🇦","South Korea":"🇰🇷","Czech Republic":"🇨🇿",
+      "🍁 Canada":"🇨🇦","Canada":"🇨🇦","Bosnia & Herzegovina":"🇧🇦","Bosnia and Herzegovina":"🇧🇦",
+      "USA 🇺🇸":"🇺🇸","USA":"🇺🇸","Paraguay":"🇵🇾","Qatar":"🇶🇦","Switzerland":"🇨🇭",
+      "Brazil":"🇧🇷","Morocco":"🇲🇦","Haiti":"🇭🇹","Scotland":"🏴󠁧󠁢󠁳󠁣󠁴󠁿","Australia":"🇦🇺","Türkiye":"🇹🇷",
+      "Germany":"🇩🇪","Curaçao":"🇨🇼","Netherlands":"🇳🇱","Japan":"🇯🇵",
+      "Côte d'Ivoire":"🇨🇮","Ecuador":"🇪🇨","Belgium":"🇧🇪","Iran":"🇮🇷",
+      "Spain":"🇪🇸","Argentina":"🇦🇷","France":"🇫🇷","England":"🏴󠁧󠁢󠁥󠁮󠁧󠁿","Portugal":"🇵🇹","DR Congo":"🇨🇩","Congo":"🇨🇩",
+      "TBD":"🏳️","Round of 32":"🏆","Round of 16":"🏆","Quarterfinals":"🏆",
+      "Semifinals":"🏆","Third Place Match":"🏅","🏆 World Cup Final":"🏆",
+    };
+
+    function GameRow({ game, city }) {
+      const [open,setOpen]=useState(false);
+      const isFinal=game.status==="final";
+      const isTournament=["atp","wta","pga","f1","ufc","wc"].includes(game.league);
+      const effBcast = city?.country==="us" ? (game.broadcasterUS||game.broadcaster) : game.broadcaster;
+      const isStream=!!STREAMING[effBcast];
+      const streamSvc=STREAMING[effBcast];
+      let badges=[],streamOnly=isStream;
+      if (city&&!isStream) {
+        for (const pk of city.providers) {
+          const ch=getCh(effBcast,pk,city.region,game.home,game.away);
+          if (ch) badges.push({pk,...ch});
+        }
+        if (badges.length===0) streamOnly=true;
+      }
+      return (
+        <div style={{borderRadius:20,overflow:"hidden",border:"1px solid #232C26",borderTop:"3px solid #C8FF3D",marginBottom:12,opacity:isFinal?0.65:1,background:"#141A16"}}>
+          <div onClick={()=>setOpen(o=>!o)} style={{cursor:"pointer"}}>
+            {/* Card header: competition pill + status */}
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"12px 14px",borderBottom:"1px solid #20281F"}}>
+              <span style={{fontSize:14,color:"#C8FF3D",fontWeight:800,letterSpacing:"1px",background:"rgba(200,255,61,0.12)",borderRadius:999,padding:"5px 13px",textTransform:"uppercase",fontFamily:"'Saira Condensed',sans-serif"}}>{SPORT_LABEL[game.league]}</span>
+              <div style={{display:"flex",alignItems:"center",gap:6}}>
+                {game.status==="inprogress"&&<span style={{width:7,height:7,borderRadius:"50%",background:"#FF5147",display:"inline-block",animation:"gpPulse 1.6s ease-in-out infinite"}}/>}
+                {game.status==="scheduled"&&<span style={{width:7,height:7,borderRadius:"50%",background:"#FF5147",display:"inline-block",animation:"gpPulse 1.6s ease-in-out infinite"}}/>}
+                <span style={{fontSize:11,color:game.status==="inprogress"?"#FF5147":"#CFD8D2",fontWeight:700,letterSpacing:"0.03em"}}>{game.status==="inprogress"?(game.time||"").replace("LIVE · ","LIVE · "):game.status==="final"?"FINAL":game.status==="scheduled"?"TODAY":(game.time||"").split("·")[0]}</span>
+              </div>
+            </div>
+            {/* Teams row */}
+            <div style={{padding:"18px 16px 8px",display:"flex",flexDirection:"column",alignItems:"center"}}>
+              <div style={{fontSize:18,fontWeight:800,color:"#FFFFFF",fontFamily:"'Saira Condensed',sans-serif",letterSpacing:"0.3px",lineHeight:1.1,width:"100%",textAlign:"center"}}>
+                {isTournament
+                  ? game.league==="wc"
+                    ? <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:20}}>
+                        <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:4}}>
+                          <span style={{width:58,height:58,borderRadius:16,background:"#0E1311",border:"1px solid #283129",display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden"}}>
+                            {flagURL(game.away)
+                              ? <img src={flagURL(game.away)} alt={game.away} style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+                              : <span style={{fontSize:30}}>{WC_FLAGS[game.away]||"🌍"}</span>}
+                          </span>
+                          <span style={{fontSize:18,fontWeight:800,color:"#FFFFFF",textAlign:"center",textTransform:"uppercase",fontFamily:"'Saira Condensed',sans-serif",letterSpacing:"0.3px"}}>{(game.away||"").replace("🍁 ","").replace(" 🇺🇸","")}</span>
+                          {(isFinal||game.status==="inprogress")&&<span style={{fontFamily:"'Saira Condensed',sans-serif",fontWeight:800,fontSize:32,color:game.status==="inprogress"?"#C8FF3D":"#FFFFFF",lineHeight:1}}>{game.awayScore}</span>}
+                        </div>
+                        {game.home&&game.home!=="Jun 28 – Jul 4"&&game.home!=="Jul 5 – Jul 8"&&game.home!=="Jul 10 – Jul 12"&&game.home!=="Jul 14 & Jul 16"&&game.home!=="Jul 18"&&game.home!=="MetLife Stadium, NJ"&&game.home!=="Jun 11 – Jul 19"
+                          ? <>
+                              <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
+                                {game.status==="inprogress"
+                                  ? <><span style={{fontSize:11,color:"#FF5147",fontWeight:800,letterSpacing:"0.1em",animation:"gpPulse 1.6s infinite"}}>LIVE</span>
+                                      <span style={{fontSize:11,color:"#FF5147",textAlign:"center"}}>{(game.time||"").replace("LIVE · ","")}</span></>
+                                  : <span style={{color:"#5E6B62",fontWeight:600,fontSize:13,letterSpacing:"1px"}}>VS</span>}
+                              </div>
+                              <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:4}}>
+                                <span style={{width:58,height:58,borderRadius:16,background:"#0E1311",border:"1px solid #283129",display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden"}}>
+                                  {flagURL(game.home)
+                                    ? <img src={flagURL(game.home)} alt={game.home} style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+                                    : <span style={{fontSize:30}}>{WC_FLAGS[game.home]||"🌍"}</span>}
+                                </span>
+                                <span style={{fontSize:18,fontWeight:800,color:"#FFFFFF",textAlign:"center",textTransform:"uppercase",fontFamily:"'Saira Condensed',sans-serif",letterSpacing:"0.3px"}}>{game.home}</span>
+                                {(isFinal||game.status==="inprogress")&&<span style={{fontFamily:"'Saira Condensed',sans-serif",fontWeight:800,fontSize:32,color:game.status==="inprogress"?"#C8FF3D":"#FFFFFF",lineHeight:1}}>{game.homeScore}</span>}
+                              </div>
+                            </>
+                          : <span style={{color:"#9BB089",fontWeight:600,fontSize:14}}>{game.home}</span>
+                        }
+                      </div>
+                    : <>{game.away}{game.home?" · ":""}<span style={{color:"#8A9690",fontWeight:600,fontSize:16}}>{game.home}</span></>
+                  : (game.awayLogo
+                    ? <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:16}}>
+                        <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:8}}>
+                          <span style={{width:58,height:58,borderRadius:16,background:"#0E1311",border:"1px solid #283129",display:"flex",alignItems:"center",justifyContent:"center"}}>
+                            <img src={game.awayLogo} alt={game.away} style={{width:42,height:42,objectFit:"contain"}} onError={e=>e.target.style.display="none"}/>
+                          </span>
+                          <span style={{fontSize:18,fontWeight:800,color:"#FFFFFF",textTransform:"uppercase",fontFamily:"'Saira Condensed',sans-serif",letterSpacing:"0.3px",textAlign:"center"}}>{game.away}</span>
+                          {(isFinal||game.status==="inprogress")&&<span style={{fontFamily:"'Saira Condensed',sans-serif",fontWeight:800,fontSize:32,color:game.status==="inprogress"?"#C8FF3D":"#FFFFFF",lineHeight:1}}>{game.awayScore}</span>}
+                        </div>
+                        <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
+                          {game.status==="inprogress"
+                            ? <span style={{fontSize:11,color:"#FF5147",fontWeight:800,letterSpacing:"0.1em",animation:"gpPulse 1.6s infinite"}}>LIVE</span>
+                            : <span style={{color:"#5E6B62",fontWeight:600,fontSize:13,letterSpacing:"1px"}}>VS</span>}
+                          {game.status==="inprogress"&&<span style={{fontSize:11,color:"#FF5147",textAlign:"center",maxWidth:50}}>{(game.time||"").replace("LIVE · ","")}</span>}
+                        </div>
+                        <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:8}}>
+                          <span style={{width:58,height:58,borderRadius:16,background:"#0E1311",border:"1px solid #283129",display:"flex",alignItems:"center",justifyContent:"center"}}>
+                            <img src={game.homeLogo} alt={game.home} style={{width:42,height:42,objectFit:"contain"}} onError={e=>e.target.style.display="none"}/>
+                          </span>
+                          <span style={{fontSize:18,fontWeight:800,color:"#FFFFFF",textTransform:"uppercase",fontFamily:"'Saira Condensed',sans-serif",letterSpacing:"0.3px",textAlign:"center"}}>{game.home}</span>
+                          {(isFinal||game.status==="inprogress")&&<span style={{fontFamily:"'Saira Condensed',sans-serif",fontWeight:800,fontSize:32,color:game.status==="inprogress"?"#C8FF3D":"#FFFFFF",lineHeight:1}}>{game.homeScore}</span>}
+                        </div>
+                      </div>
+                    : <div style={{textAlign:"center"}}>{game.away}<span style={{color:"#5E6B62",fontWeight:600,fontSize:14,letterSpacing:"1px"}}> VS </span>{game.home}</div>
+                  )
+                }
+              </div>
+              {isFinal
+                ? <div style={{fontSize:16,color:"#A8B3AC",marginTop:10,textAlign:"center",fontFamily:"'Saira Condensed',sans-serif",fontWeight:700,letterSpacing:"0.5px"}}>{game.time}</div>
+                : game.status==="inprogress"
+                  ? <div style={{fontSize:11,color:"#6B756E",marginTop:8,textAlign:"center",fontFamily:"'Saira',sans-serif"}}>{game.note}</div>
+                  : <div style={{fontSize:18,color:"#C8FF3D",fontWeight:800,marginTop:10,textAlign:"center",fontFamily:"'Saira Condensed',sans-serif",letterSpacing:"0.5px"}}>{game.time}</div>}
+              {game.note&&game.status!=="inprogress"&&!isFinal&&<div style={{fontSize:13,color:"#6B756E",marginTop:4,textAlign:"center",fontFamily:"'Saira',sans-serif"}}>{game.note}</div>}
+            </div>
+            {/* Channel hero panel */}
+            <div style={{background:"#0E1311",borderRadius:14,margin:"4px 12px 14px",padding:12}}>
+              {streamOnly?(
+                <div style={{textAlign:"center",padding:"6px 0"}}>
+                  <div style={{fontSize:10,color:"#a855f7",fontWeight:800,letterSpacing:"2px",marginBottom:4,fontFamily:"'Saira',sans-serif"}}>STREAMING ONLY</div>
+                  <div style={{fontSize:18,color:"#c084fc",fontWeight:800,fontFamily:"'Saira Condensed',sans-serif"}}>{streamSvc?.name||"App Only"}</div>
+                  <div style={{fontSize:11,color:"#7a5090",marginTop:2}}>{streamSvc?.note||"not on cable"}</div>
+                </div>
+              ):!city?(
+                <div style={{fontSize:12,color:"#6B756E",textAlign:"center",padding:"8px 0",fontFamily:"'Saira',sans-serif"}}>Search your city above to see channel numbers</div>
+              ):(
+                <>
+                  <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
+                    <span style={{fontSize:10,color:"#6B756E",fontWeight:600,letterSpacing:"2px",fontFamily:"'Saira',sans-serif"}}>WATCH ON</span>
+                    {badges[0]?.name&&<span style={{fontSize:14,fontWeight:800,color:"#0A0E0C",background:"#C8FF3D",borderRadius:8,padding:"4px 11px",fontFamily:"'Saira Condensed',sans-serif",letterSpacing:"0.05em"}}>{badges[0].name}</span>}
+                  </div>
+                  <div style={{display:"flex",gap:8}}>
+                    {badges.map((b,i)=>{
+                      const pc=PROVIDERS[b.pk];
+                      return (
+                        <div key={i} style={{flex:1,textAlign:"center",background:"#171E1A",border:"1px solid #283129",borderRadius:13,padding:"10px 6px"}}>
+                          <div style={{fontSize:14,fontWeight:800,color:pc.accent,letterSpacing:"0.5px",marginBottom:4,fontFamily:"'Saira Condensed',sans-serif",textTransform:"uppercase"}}>{pc.short}</div>
+                          <div style={{fontFamily:"'Saira Condensed',sans-serif",fontWeight:800,fontSize:36,color:"#FFFFFF",lineHeight:1}}>{b.ch}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+          {open&&(
+            <div style={{background:"#0E1311",borderTop:"1px solid #20281F",padding:"12px 14px"}}>
+              <div style={{fontSize:10,color:"#6B756E",letterSpacing:"2px",marginBottom:8,fontFamily:"'Saira',sans-serif",fontWeight:600}}>STREAMING ALTERNATIVES</div>
+              <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                {[{name:"Sportsnet+",note:"NHL · MLB"},{name:"TSN Direct",note:"~$8/mo"},{name:"Prime + TSN",note:"All TSN feeds"}]
+                  .map((s,i)=>(
+                    <div key={i} style={{background:"#171E1A",border:"1px solid #283129",borderRadius:11,padding:"6px 12px"}}>
+                      <div style={{fontSize:12,color:"#C8FF3D",fontWeight:800,fontFamily:"'Saira Condensed',sans-serif"}}>{s.name}</div>
+                      <div style={{fontSize:10,color:"#6B756E"}}>{s.note}</div>
+                    </div>))}
+              </div>
+            </div>)}
+        </div>
+      );
+    }
+
+    // Day header styles — each day of the week gets its own colour
+    const DAY_STYLES = {
+      MON: { color:"#818cf8" },
+      TUE: { color:"#f87171" },
+      WED: { color:"#34d399" },
+      THU: { color:"#60a5fa" },
+      FRI: { color:"#22c55e" },
+      SAT: { color:"#a78bfa" },
+      SUN: { color:"#fb923c" },
+    };
+
+    function getDayStyle(dayStr) {
+      const upper = dayStr.toUpperCase();
+      for (const [abbr, style] of Object.entries(DAY_STYLES)) {
+        if (upper.startsWith(abbr)) return style;
+      }
+      return { color:"#4a7c59" };
+    }
+
+    function Section({ label, color, games, city, groupByDay, hideHeader }) {
+      if (!games.length) return null;
+      if (groupByDay) {
+        const groups={}, order=[];
+        const DAY_NAMES=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+        const MON_NAMES=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+        function getDayKey(game) {
+          // Always use startTime if available — most reliable
+          if (game.startTime && game.startTime > 0) {
+            const d = new Date(game.startTime);
+            const day = DAY_NAMES[d.getDay()];
+            const mon = MON_NAMES[d.getMonth()];
+            const date = d.getDate();
+            return `${day} ${mon} ${date}`;
+          }
+          // Fallback: parse time string, strip comma and time portion
+          const raw = (game.time||"").split("·")[0].replace(/,/g,"").trim();
+          // Remove day suffixes like "st","nd","rd","th"
+          return raw.replace(/(\d+)(st|nd|rd|th)/g,"$1").trim();
+        }
+
+        for (const g of games) {
+          const dayKey = getDayKey(g);
+          if (!groups[dayKey]){groups[dayKey]=[];order.push(dayKey);}
+          groups[dayKey].push(g);
+        }
+        // Sort order by startTime of first game in each group
+        order.sort((a,b)=>{
+          const aTime = groups[a][0].startTime || 0;
+          const bTime = groups[b][0].startTime || 0;
+          return aTime - bTime;
+        });
+        return (
+          <div style={{marginBottom:24}}>
+            {!hideHeader&&<div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
+              <span style={{width:4,height:17,background:"#C8FF3D",borderRadius:2,display:"inline-block"}}/>
+              <span style={{fontSize:15,color:"#FFFFFF",fontWeight:800,letterSpacing:"2.5px",fontFamily:"'Saira Condensed',sans-serif"}}>{label}</span>
+            </div>}
+            {order.map(day=>{
+              const ds = getDayStyle(day);
+              return (
+                <div key={day} style={{marginBottom:18}}>
+                  <div style={{display:"flex",alignItems:"center",gap:9,marginBottom:10,borderBottom:"1px solid #283129",paddingBottom:8}}>
+                    <span style={{width:3,height:16,background:"#C8FF3D",borderRadius:2,display:"inline-block"}}/>
+                    <span style={{fontSize:19,color:"#FFFFFF",fontWeight:800,letterSpacing:"0.12em",fontFamily:"'Saira Condensed',sans-serif"}}>
+                      {day.toUpperCase()}
+                    </span>
+                  </div>
+                  {groups[day].map(g=><GameRow key={g.id} game={g} city={city}/>)}
+                </div>
+              );
+            })}
+          </div>
+        );
+      }
+      return (
+        <div style={{marginBottom:24}}>
+          <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
+            <span style={{width:4,height:17,background:"#C8FF3D",borderRadius:2,display:"inline-block"}}/>
+            <span style={{fontSize:15,color:"#FFFFFF",fontWeight:800,letterSpacing:"2.5px",fontFamily:"'Saira Condensed',sans-serif"}}>{label}</span>
+          </div>
+          {games.map(g=><GameRow key={g.id} game={g} city={city}/>)}
+        </div>
+      );
+    }
+
+    function App() {
+      const [cityQuery,setCityQuery]=useState("");
+      const [cityKey,setCityKey]=useState(null);
+      const [suggestions,setSuggestions]=useState([]);
+      const [sportFilter,setSportFilter]=useState("all");
+      const [allGames,setAllGames]=useState([]);
+      const [loading,setLoading]=useState(true);
+      const [lastUpdated,setLastUpdated]=useState(null);
+      const [error,setError]=useState(null);
+
+      async function refresh(isManual=false) {
+        setError(null);
+        if (isManual) setLoading(true);
+        try {
+          const [espn, ucl, wcLive] = await Promise.all([fetchESPN(), fetchUCL(), fetchWorldCup()]);
+          const liveIds = new Set([...espn,...ucl,...wcLive].map(g=>g.id));
+          // Normalize team names to country codes so ESPN names match static names
+          // (e.g. "United States"/"USA 🇺🇸" both → "us", "Korea Republic"/"South Korea" → "kr")
+          const normTeam = s => {
+            const clean = (s||"").replace("🍁","").replace("🇺🇸","").replace("🏆","").trim();
+            const code = WC_COUNTRY_CODES[clean];
+            if (code) return code;
+            // fallback: lowercase alphanumeric only
+            return clean.toLowerCase().replace(/[^a-z]/g,"");
+          };
+          const matchKey = g => [normTeam(g.home),normTeam(g.away)].sort().join("|");
+          // Build set of ESPN WC matchups + the dates they occur on
+          const liveWCMatchups = new Set(wcLive.map(matchKey));
+          const liveWCDates = new Set(wcLive.map(g=>new Date(g.startTime).toDateString()));
+          const espnHasWC = wcLive.length > 0;
+          const todayMidnight = new Date(); todayMidnight.setHours(0,0,0,0);
+          const statics = STATIC.filter(g=>{
+            if (liveIds.has(g.id)) return false;
+            if (["atp","wta"].includes(g.league)) return false; // handled by TENNIS_EVENTS
+            if (g.startTime && g.startTime < todayMidnight.getTime()) return false;
+            // Hide static WC game if ESPN already has this matchup OR same-date game
+            if (g.league==="wc" && espnHasWC) {
+              // knockout placeholders (Round of 32 etc.) have no real teams — always keep those
+              const isPlaceholder = !WC_COUNTRY_CODES[(g.home||"").replace("🍁","").trim()] && !WC_COUNTRY_CODES[(g.away||"").replace("🍁","").replace("🇺🇸","").trim()];
+              if (isPlaceholder) return true;
+              // Hide if ESPN has this exact matchup
+              if (liveWCMatchups.has(matchKey(g))) return false;
+              // Hide static game on a date ESPN already covers (ESPN is authoritative)
+              if (g.startTime && liveWCDates.has(new Date(g.startTime).toDateString())) return false;
+            }
+            return true;
+          }).map(g=>{
+            if (!g.startTime) return g;
+            const now = Date.now();
+            const elapsed = now - g.startTime;
+            // Soccer/WC: live window ~2 hours (game + halftime + stoppage)
+            // Other sports: ~3.5 hours
+            const liveWindow = g.league==="wc" ? 2*3600000 : 3.5*3600000;
+            // Auto-mark as LIVE if we're inside the match window (and it's a static "upcoming/scheduled" game)
+            if ((g.status==="upcoming"||g.status==="scheduled") && elapsed > 0 && elapsed < liveWindow) {
+              const mins = Math.floor(elapsed/60000);
+              const liveLabel = g.league==="wc"
+                ? (mins<=45 ? `LIVE · ${mins}'` : mins<=60 ? "LIVE · HT" : `LIVE · ${Math.min(mins-15,90)}'`)
+                : "LIVE";
+              return {...g, status:"inprogress", time:liveLabel};
+            }
+            // Auto-promote today's upcoming games to "scheduled" so they show under ON TODAY
+            if (g.status==="upcoming") {
+              const gDate = new Date(g.startTime).toDateString();
+              const todayDate = new Date().toDateString();
+              if (gDate === todayDate) return {...g, status:"scheduled"};
+            }
+            return g;
+          });
+          // Re-generate tennis events on every refresh so today's date is always current
+          const tennis = generateTennisEvents();
+          let merged = [...espn,...ucl,...wcLive,...statics,...tennis];
+
+          // ── Resolve channel conflicts for simultaneous World Cup games ──────
+          // TSN airs concurrent matches on different feeds (TSN1–5). Assign each
+          // overlapping WC game to its own feed so two games never share a channel.
+          const TSN_FEEDS = ["TSN1","TSN2","TSN3","TSN4","TSN5"];
+          const wcGames = merged.filter(g=>g.league==="wc" && g.startTime).sort((a,b)=>a.startTime-b.startTime);
+          // Group WC games that overlap (start within 2h45m of each other = same broadcast window)
+          const WINDOW = 2.75*3600000;
+          let windowStart=null, feedIdx=0;
+          for (const g of wcGames) {
+            if (windowStart===null || g.startTime - windowStart > WINDOW) {
+              windowStart = g.startTime; feedIdx = 0;   // new window, reset to TSN1
+            }
+            const feed = TSN_FEEDS[Math.min(feedIdx,TSN_FEEDS.length-1)];
+            g.broadcaster = feed;        // Canadian feed (TSN1..TSN5)
+            // US: Fox rotates FS1/FS2; give 2nd concurrent game FS2
+            g.broadcasterUS = feedIdx===0 ? "Fox Sports" : "FS2";
+            feedIdx++;
+          }
+
+          if (merged.length > 0) setAllGames(merged);
+          setLastUpdated(new Date());
+        } catch(e){ setError("Couldn't load scores — check connection."); }
+        finally { setLoading(false); }
+      }
+
+      useEffect(()=>{
+        refresh();
+        const t=setInterval(refresh,30000);
+        return()=>clearInterval(t);
+      },[]);
+
+      function handleCityInput(val) {
+        setCityQuery(val);
+        const q=val.toLowerCase().trim();
+        if(q.length<2){setSuggestions([]);return;}
+        setSuggestions(Object.entries(CITIES).filter(([k,v])=>k.startsWith(q)||v.label.toLowerCase().includes(q)).slice(0,8));
+      }
+      function selectCity(key){ setCityKey(key);setCityQuery(CITIES[key].label);setSuggestions([]); }
+
+      const city=cityKey?CITIES[cityKey]:null;
+      const isUS = city?.country==="us";
+      const getEffBcast = g => isUS ? (g.broadcasterUS||g.broadcaster) : g.broadcaster;
+
+      const isStreamOnly=g=>{
+        const bcast=getEffBcast(g);
+        if(STREAMING[bcast]) return true;
+        if(!city) return false;
+        // Pass home/away so RSN lookup works for US cities
+        return !city.providers.some(pk=>!!getCh(bcast,pk,city.region,g.home,g.away));
+      };
+
+      // For US cities: only show streaming section when a city is selected
+      // so games without cable channels move to bottom streaming section
+      const showStreamingSection = !!city;
+
+      const getBadges = g => {
+        if(!city) return [];
+        const bcast=getEffBcast(g);
+        const badges=city.providers.map(pk=>{ const ch=getCh(bcast,pk,city.region,g.home,g.away); return ch?{pk,...ch}:null; }).filter(Boolean);
+        // Blue Jays: also show SN 360 as backup since NBA conflicts may bump them
+        if (!isUS && g.league==="mlb" && (g.home==="Toronto Blue Jays"||g.away==="Toronto Blue Jays") && bcast==="Sportsnet ONE") {
+          city.providers.forEach(pk=>{
+            const ch=getCh("Sportsnet 360",pk,city.region);
+            if (ch) badges.push({pk,...ch, isBackup:true});
+          });
+        }
+        return badges;
+      };
+
+      const filtered=sportFilter==="all"?allGames:allGames.filter(g=>
+        sportFilter==="atp"?(g.league==="atp"||g.league==="wta"):g.league===sportFilter
+      );
+
+      const live   =filtered.filter(g=>g.status==="inprogress"&&!isStreamOnly(g)).sort((a,b)=>a.startTime-b.startTime);
+      const today  =filtered.filter(g=>g.status==="scheduled" &&!isStreamOnly(g)).sort((a,b)=>a.startTime-b.startTime);
+      const coming =filtered.filter(g=>g.status==="upcoming"  &&!isStreamOnly(g)).sort((a,b)=>a.startTime-b.startTime);
+      const finals =filtered.filter(g=>g.status==="final"     &&!isStreamOnly(g)).sort((a,b)=>b.startTime-a.startTime);
+      const stream =showStreamingSection?filtered.filter(g=>isStreamOnly(g)&&g.status!=="final").sort((a,b)=>a.startTime-b.startTime):[];
+      const liveStream=filtered.filter(g=>g.status==="inprogress"&&isStreamOnly(g));
+
+      return (
+        <div style={{minHeight:"100vh",background:"#0A0E0C",color:"#FFFFFF",fontFamily:"'Saira',sans-serif"}}>
+          <style>{`
+            @import url('https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Saira:wght@400;500;600;700&display=swap');
+            @keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+            @keyframes gpPulse{0%,100%{opacity:1}50%{opacity:0.3}}
+            @keyframes spin{to{transform:rotate(360deg)}}
+            *{box-sizing:border-box;margin:0;padding:0;} input{outline:none;}
+          `}</style>
+
+          <div style={{padding:"16px 16px 10px",display:"flex",alignItems:"flex-start",justifyContent:"space-between",maxWidth:720,margin:"0 auto"}}>
+            <div>
+              <div style={{fontSize:28,fontFamily:"'Saira Condensed',sans-serif",fontWeight:800,letterSpacing:"1px",color:"#C8FF3D",lineHeight:1}}>GAMEPLAN</div>
+              <div style={{fontSize:9.5,color:"#5E6B62",letterSpacing:"2.5px",marginTop:4,fontWeight:600}}>LIVE SCORES · ALL PROVIDERS</div>
+            </div>
+            <div style={{textAlign:"right"}}>
+              <div style={{display:"flex",alignItems:"center",gap:6,justifyContent:"flex-end"}}>
+                <span style={{width:7,height:7,borderRadius:"50%",background:"#FF5147",display:"inline-block",animation:"gpPulse 1.6s ease-in-out infinite"}}/>
+                <span style={{fontSize:11,color:"#FF5147",fontWeight:700,letterSpacing:"0.05em"}}>LIVE</span>
+                {lastUpdated&&<span style={{fontSize:11,color:"#6B756E"}}>{lastUpdated.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</span>}
+              </div>
+              <button onClick={()=>refresh(true)} style={{marginTop:8,background:"#141A16",border:"1px solid #232C26",borderRadius:8,padding:"5px 12px",color:"#8A9690",fontSize:10,fontWeight:700,cursor:"pointer",fontFamily:"'Saira Condensed',sans-serif",letterSpacing:"0.05em"}}>
+                {loading?"⟳":"↻"} REFRESH
+              </button>
+            </div>
+          </div>
+
+          <div style={{padding:"6px 16px 0",position:"sticky",top:0,zIndex:30,background:"#0A0E0C"}}>
+            <div style={{maxWidth:720,margin:"0 auto"}}>
+              <div style={{position:"relative"}}>
+                <div style={{display:"flex",alignItems:"center",gap:10,background:"#141A16",border:"1px solid #232C26",borderRadius:14,padding:"12px 14px"}}>
+                  <span style={{width:14,height:14,borderRadius:"50%",border:"2px solid #C8FF3D",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                    <span style={{width:4,height:4,borderRadius:"50%",background:"#C8FF3D",display:"inline-block"}}/>
+                  </span>
+                  <input value={cityQuery} onChange={e=>handleCityInput(e.target.value)}
+                    placeholder="Calgary, AB"
+                    style={{flex:1,background:"transparent",border:"none",color:"#FFFFFF",fontSize:18,fontFamily:"'Saira Condensed',sans-serif",fontWeight:700,whiteSpace:"nowrap"}}/>
+                  <span style={{color:"#6B756E",fontSize:14}}>▾</span>
+                </div>
+                {suggestions.length>0&&(
+                  <div style={{position:"absolute",top:"100%",left:0,right:0,background:"#141A16",border:"1px solid #232C26",borderTop:"none",borderRadius:"0 0 14px 14px",zIndex:40,overflow:"hidden"}}>
+                    {suggestions.map(([k,v])=>(
+                      <div key={k} onClick={()=>selectCity(k)} style={{padding:"11px 14px",fontSize:14,color:"#FFFFFF",cursor:"pointer",borderBottom:"1px solid #20281F",display:"flex",justifyContent:"space-between",fontFamily:"'Saira Condensed',sans-serif",fontWeight:700}}
+                        onMouseEnter={e=>e.currentTarget.style.background="#171E1A"}
+                        onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+                        <span>{v.label}</span>
+                        <span style={{fontSize:11,color:"#6B756E",fontWeight:400,fontFamily:"'Saira',sans-serif"}}>{v.providers.map(pk=>PROVIDERS[pk].short).join(" · ")}</span>
+                      </div>))}
+                  </div>)}
+              </div>
+              <div style={{fontSize:11,color:"#6B756E",marginTop:8,marginBottom:2}}>{city?`Providers · ${city.providers.map(pk=>PROVIDERS[pk].short).join(" · ")}`:"Providers · Shaw · TELUS · Bell Sat"}</div>
+            </div>
+          </div>
+
+          <div style={{maxWidth:720,margin:"0 auto",padding:"16px"}}>
+            <div style={{display:"flex",gap:8,overflowX:"auto",paddingBottom:12,marginBottom:8}}>
+              {SPORT_FILTERS.map(sf=>(
+                <button key={sf.id} onClick={()=>setSportFilter(sf.id)}
+                  style={{flexShrink:0,background:sportFilter===sf.id?"#C8FF3D":"#141A16",color:sportFilter===sf.id?"#0A0E0C":"#A8B3AC",border:`1px solid ${sportFilter===sf.id?"#C8FF3D":"#232C26"}`,borderRadius:999,padding:"7px 16px",fontSize:14,fontWeight:sportFilter===sf.id?800:700,cursor:"pointer",fontFamily:"'Saira Condensed',sans-serif",letterSpacing:"0.5px",whiteSpace:"nowrap",textTransform:"uppercase"}}>
+                  {sf.label}
+                </button>
+              ))}
+            </div>
+
+            {loading&&allGames.length===0&&(
+              <div style={{textAlign:"center",padding:"40px 0",color:"#6B756E",fontFamily:"'Saira',sans-serif"}}>
+                <div style={{width:28,height:28,border:"3px solid #232C26",borderTop:"3px solid #C8FF3D",borderRadius:"50%",animation:"spin 0.8s linear infinite",margin:"0 auto 10px"}}/>
+                Loading live scores…
+              </div>)}
+
+            {error&&<div style={{background:"#141A16",border:"1px solid #FF5147",borderRadius:14,padding:14,color:"#FF5147",fontSize:12,textAlign:"center",marginBottom:16,fontFamily:"'Saira',sans-serif"}}>{error}</div>}
+
+            <Section label="LIVE NOW"        color="#ef4444" games={live}   city={city}/>
+            <Section label="ON TODAY"         color="#22c55e" games={today}  city={city}/>
+            <Section label="COMING UP"        color="#16a34a" games={coming} city={city} groupByDay={true} hideHeader={true}/>
+            <Section label="RECENT RESULTS"   color="#555"    games={finals} city={city}/>
+
+            {(stream.length>0||liveStream.length>0)&&(
+              <div style={{marginBottom:20}}>
+                <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
+                  <span style={{width:4,height:17,background:"#c084fc",borderRadius:2,display:"inline-block"}}/>
+                  <span style={{fontSize:15,color:"#FFFFFF",fontWeight:800,letterSpacing:"2.5px",fontFamily:"'Saira Condensed',sans-serif"}}>STREAMING ONLY</span>
+                </div>
+                <div style={{background:"#141A16",border:"1px solid #283129",borderRadius:14,padding:"8px 12px",marginBottom:8,fontSize:10,color:"#8A9690",fontFamily:"'Saira',sans-serif"}}>
+                  {city?"Not on cable in your area":"Not on cable"} — subscription required
+                </div>
+                {liveStream.map(g=><GameRow key={g.id} game={g} city={city}/>)}
+                {stream.map(g=><GameRow key={g.id} game={g} city={city}/>)}
+              </div>)}
+
+            <div style={{textAlign:"center",fontSize:10,color:"#5E6B62",marginTop:10,paddingBottom:20,fontFamily:"'Saira',sans-serif",letterSpacing:"0.05em"}}>
+              ESPN · auto-updates every 30s
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+  </script>
+</body>
+</html>
